@@ -5,14 +5,21 @@
 
 import zlib from "node:zlib";
 import { LogReader } from "./events.ts";
-import { LocalFiles, SftpFiles } from "./files.ts";
+import { LocalFiles, SftpFiles, type FileAccess } from "./files.ts";
+import { PteroApi, PteroFiles } from "./ptero.ts";
 import { advancementsItem, detectPlayerDirs, readRoster, readServerProperty, statsItem } from "./server-data.ts";
 import { dateInTz, loadEnv, log, Outbox, readConfig, State, type Item } from "./util.ts";
 
 loadEnv();
 const cfg = readConfig();
 const dry = process.argv.includes("--dry");
-const files = cfg.files.mode === "sftp"
+if (cfg.serverTz === "auto") {
+  log("error", "La importación necesita la zona horaria real en SERVER_TZ (p. ej. UTC o Europe/Madrid). Arranca antes el puente con `npm start`: la detecta y la escribe en pantalla.");
+  process.exit(1);
+}
+const files: FileAccess = cfg.files.mode === "panel" && cfg.panel
+  ? new PteroFiles(new PteroApi(cfg.panel), cfg.files.root)
+  : cfg.files.mode === "sftp"
   ? new SftpFiles({ host: cfg.files.sftpHost, port: cfg.files.sftpPort, username: cfg.files.sftpUser, password: cfg.files.sftpPassword }, cfg.files.root)
   : new LocalFiles(cfg.files.root);
 
