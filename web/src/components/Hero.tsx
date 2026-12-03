@@ -68,7 +68,7 @@ export function Hero() {
           <p data-hero-fade className="hud hud-accent mb-4">Edición III · Muerte permanente · Día 3</p>
           <h1
             ref={title}
-            className="h-display glitch text-[clamp(2rem,10.6vw,4.25rem)] [perspective:600px] lg:text-[clamp(2.75rem,4.5vw,4.75rem)]"
+            className="h-display glitch text-[clamp(1.9rem,9.8vw,4.25rem)] [perspective:600px] lg:text-[clamp(2.75rem,4.5vw,4.75rem)]"
           >
             Senosdeath <span className="text-accent lg:block">III</span>
           </h1>
