@@ -31,13 +31,18 @@ export function readConfig() {
     serverTz: e.SERVER_TZ ?? "Europe/Madrid",
     editionStart: e.EDITION_START ?? "2026-12-01T00:00:00+01:00",
     files: {
-      mode: (e.FILES_MODE ?? "local") as "local" | "sftp",
+      mode: (e.FILES_MODE ?? "local") as "local" | "sftp" | "panel",
       root: e.FILES_ROOT ?? ".",
       sftpHost: e.SFTP_HOST ?? "",
       sftpPort: Number(e.SFTP_PORT ?? 2022),
       sftpUser: e.SFTP_USER ?? "",
       sftpPassword: e.SFTP_PASSWORD ?? "",
     },
+    // Panel tipo Pterodactyl/Pelican: consola en vivo y archivos por su API
+    panel: e.PANEL_URL
+      ? { url: e.PANEL_URL, server: req("PANEL_SERVER_ID"), key: req("PANEL_API_KEY") }
+      : null,
+    dimensionPollMs: Number(e.DIMENSION_POLL_MS ?? 60000),
     worldDir: e.WORLD_DIR ?? "world",
     rcon: e.RCON_HOST
       ? { host: e.RCON_HOST, port: Number(e.RCON_PORT ?? 25575), password: req("RCON_PASSWORD") }

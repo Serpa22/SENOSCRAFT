@@ -34,6 +34,10 @@
 - [ ] Traducción al español de los títulos de los logros
 - [x] Web conectada a Supabase (Realtime + sondeo de 30 s; aviso «sin señal» a los 90 s; demo solo si la edición no tiene jugadores)
 
+- [x] Panel de Vultam identificado (tipo Pterodactyl): conector por su API (consola en vivo + archivos), sin RCON ni reinicio. Probado contra un panel simulado; falta probarlo contra el real
+- [x] Zona horaria del servidor: el puente la detecta sola (`SERVER_TZ=auto`)
+- [ ] Del dueño: dirección del panel + código del servidor, clave de API de una cuenta invitada (solo en el `.env`), y decidir dónde corre el puente
+
 ## Fase 3 · Frontend completo
 - [x] Edición III `/senosdeath-iii` (en directo, Los 12, cementerio, ranking con podio 3D, misiones, crónica, reglas, último en pie)
 - [x] Jugador `/jugador/[nombre]`, servidor, legal (aviso, privacidad, cookies), sitemap y robots

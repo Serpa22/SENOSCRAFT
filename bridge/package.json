@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "SenosBridge: une el servidor vanilla (RCON + logs + estadísticas) con la web de SENOS. Solo observa.",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "start": "node src/bridge.ts",
     "import": "node src/import.ts",
@@ -16,7 +18,8 @@
   },
   "devDependencies": {
     "@types/node": "^22",
+    "mineflayer": "^4.39.0",
     "pg": "^8",
-    "mineflayer": "^4.39.0"
+    "ws": "^8.23.1"
   }
 }

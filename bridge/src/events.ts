@@ -8,7 +8,7 @@ export class LogReader {
   readonly known = new Set<string>();
   private lastTime = "";
   private date: string;
-  private readonly tz: string;
+  private tz: string;
   private readonly historical: boolean;
 
   constructor(tz: string, date: string, historical = false) {
@@ -23,6 +23,13 @@ export class LogReader {
     this.uuids.set(name, uuid.toLowerCase());
     this.known.add(name);
     this.rosterUuids.add(uuid.toLowerCase());
+  }
+
+  setTz(tz: string) {
+    this.tz = tz;
+  }
+  get timeZone() {
+    return this.tz;
   }
 
   setDate(date: string) {
