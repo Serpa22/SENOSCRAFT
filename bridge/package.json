@@ -9,8 +9,7 @@
     "start": "node src/bridge.ts",
     "import": "node src/import.ts",
     "test": "node --test test/*.test.ts",
-    "dev:ingest": "node dev/local-ingest.ts",
-    "extract-lang": "node dev/extract-lang.ts"
+    "dev:ingest": "node dev/local-ingest.ts"
   },
   "dependencies": {
     "ssh2-sftp-client": "^12.0.0"

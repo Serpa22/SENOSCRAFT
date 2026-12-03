@@ -1,5 +1,5 @@
 {
- "_comment": "Plantillas de detección para Minecraft Java 26.3 (claves death.* y formatos de entrada/salida/logro). Se regeneran con `npm run extract-lang -- <server.jar>`.",
+ "_comment": "Plantillas de detección para Minecraft Java 26.3 (claves death.* y formatos de entrada/salida/logro)..",
  "version": "26.3",
  "death": {
   "death.attack.anvil": "%1$s was squashed by a falling anvil",
