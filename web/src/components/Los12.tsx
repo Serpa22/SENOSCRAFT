@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Player, formatAgo, formatSurvived } from "@/lib/demo";
 import { Avatar } from "./Avatar";
@@ -16,6 +17,7 @@ function Detail({ p, now, start }: { p: Player; now: number | null; start: strin
       <div className="relative w-28 flex-none sm:w-36 lg:w-full">
         <Avatar
           name={p.name}
+          uuid={p.uuid}
           dead={!p.alive}
           className={`aspect-square w-full ${p.alive ? "shadow-[0_0_48px_rgba(226,59,255,.35)]" : ""}`}
         />
@@ -47,6 +49,9 @@ function Detail({ p, now, start }: { p: Player; now: number | null; start: strin
             </div>
           )}
         </dl>
+        <Link href={`/jugador/${encodeURIComponent(p.name)}`} className="btn mt-5 !min-h-11 w-full !text-[0.8125rem]">
+          Ver expediente
+        </Link>
       </div>
     </div>
   );
@@ -60,7 +65,7 @@ export function Los12() {
   const sorted = [...players].sort((a, b) => Number(b.alive) - Number(a.alive) || (a.place ?? 0) - (b.place ?? 0));
 
   return (
-    <section id="los-12" className="section-y relative">
+    <section id="los-12" data-section className="section-y relative">
       <div className="container-x">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -99,6 +104,7 @@ export function Los12() {
                     <div className="relative aspect-[4/5] overflow-hidden">
                       <Avatar
                         name={p.name}
+                        uuid={p.uuid}
                         dead={!p.alive}
                         className="absolute inset-x-0 top-0 h-auto w-full scale-110 transition-transform duration-500 ease-out-expo group-hover:scale-[1.18]"
                       />

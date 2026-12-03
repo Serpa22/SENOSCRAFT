@@ -35,8 +35,13 @@
 - [x] Web conectada a Supabase (Realtime + sondeo de 30 s; aviso «sin señal» a los 90 s; demo solo si la edición no tiene jugadores)
 
 ## Fase 3 · Frontend completo
-- [ ] Edición III (en directo, cementerio, ranking, misiones, crónica, reglas, último en pie)
-- [ ] Jugador, servidor, legal, tarjetas OG por jugador
+- [x] Edición III `/senosdeath-iii` (en directo, Los 12, cementerio, ranking con podio 3D, misiones, crónica, reglas, último en pie)
+- [x] Jugador `/jugador/[nombre]`, servidor, legal (aviso, privacidad, cookies), sitemap y robots
+- [x] Skins reales: se piden a los servidores oficiales de sesión desde `/api/skin/[uuid]` (sin terceros; la CDN las guarda un día)
+- [x] Cromo para compartir por jugador (imagen Open Graph)
+- [ ] Pendiente de pulir: cromo con la skin y la tipografía de la web; mapa de calor de muertes y «zona» de cada muerte (Fase 4)
+- [ ] Pendiente de revisar con el dueño: texto de las reglas y forma de contacto de las páginas legales
+- [ ] Pendiente (Fase 6): primera carga con datos reales ya en el HTML (ahora se ve un instante la demostración)
 
 ## Fase 4 · Mapa diario
 - [ ] Copia limpia, render BlueMap CLI, imagen cenital, línea temporal, privacidad

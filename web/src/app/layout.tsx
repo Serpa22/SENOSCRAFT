@@ -6,6 +6,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://senos-delta.vercel.app"),
   title: {
     default: "SENOSDEATH III — Doce entran. Uno queda.",
     template: "%s · SENOS",

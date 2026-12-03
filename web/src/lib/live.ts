@@ -1,6 +1,7 @@
 // Datos reales de la edición activa, leídos de Supabase con la clave publicable (RLS: solo lo público).
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Dimension, FeedEvent, Player } from "./demo";
+import type { Dimension, FeedEvent, Mission, Player } from "./demo";
+import { advancementEs } from "./adv-es";
 
 export const ACTIVE_SLUG = "senosdeath-iii";
 /** Sin latido del puente durante este tiempo, la web avisa de que ha perdido el contacto. */
@@ -37,7 +38,7 @@ function toFeed(r: EventRow): FeedEvent | null {
   switch (r.type) {
     case "join": text = "ha entrado al servidor"; break;
     case "leave": text = "ha salido del servidor"; break;
-    case "advancement": text = `ha conseguido ${ADV[String(d.kind)] ?? "el logro"} «${String(d.title ?? "?")}»`; break;
+    case "advancement": text = `ha conseguido ${ADV[String(d.kind)] ?? "el logro"} «${advancementEs(String(d.title ?? "?"))}»`; break;
     case "mission": text = `ha completado la misión «${String(d.title ?? "?")}»`; break;
     case "winner": text = "es el último en pie. Fin de la edición."; break;
     case "death":
@@ -45,7 +46,10 @@ function toFeed(r: EventRow): FeedEvent | null {
       break;
     default: return null;
   }
-  return { id: `r${r.id}`, type: r.type as FeedEvent["type"], player: p.name, text, at: new Date(r.at).getTime() };
+  return {
+    id: `r${r.id}`, type: r.type as FeedEvent["type"], player: p.name, text, at: new Date(r.at).getTime(),
+    ref: r.type === "advancement" ? String(d.title ?? "") : undefined,
+  };
 }
 
 export async function fetchSnapshot(db: SupabaseClient): Promise<Snapshot | null> {
@@ -55,7 +59,7 @@ export async function fetchSnapshot(db: SupabaseClient): Promise<Snapshot | null
   const winnerId = ed.data.winner_player_id as string | null;
 
   const [roster, events, adv, status] = await Promise.all([
-    db.from("v_roster").select("player_id, name, status, elimination_place, eliminated_at, online, dimension, hours_played, death_message").eq("edition_id", id),
+    db.from("v_roster").select("player_id, name, status, elimination_place, eliminated_at, online, dimension, hours_played, death_message, killer, mob_kills, player_kills, distance_cm, session_started_at, last_seen").eq("edition_id", id),
     db.from("events").select("id, type, data, at, players(name)").eq("edition_id", id).order("at", { ascending: false }).limit(12),
     db.from("events").select("id", { count: "exact", head: true }).eq("edition_id", id).eq("type", "advancement"),
     db.from("server_status").select("bridge_seen_at").eq("edition_id", id).maybeSingle(),
@@ -74,6 +78,13 @@ export async function fetchSnapshot(db: SupabaseClient): Promise<Snapshot | null
       cause: alive ? undefined : capital(withoutName(r.death_message, r.name)),
       diedAt: r.eliminated_at ?? undefined,
       title: "",
+      uuid: r.player_id,
+      mobKills: Number(r.mob_kills ?? 0),
+      playerKills: Number(r.player_kills ?? 0),
+      km: Math.round(Number(r.distance_cm ?? 0) / 10_000) / 10,
+      killer: r.killer ?? undefined,
+      sessionStart: (alive && r.online && r.session_started_at) || undefined,
+      lastSeen: r.last_seen ?? undefined,
     };
   });
   // Vivos primero (por horas), después los caídos del último al primero.
@@ -90,4 +101,45 @@ export async function fetchSnapshot(db: SupabaseClient): Promise<Snapshot | null
     bridgeSeenAt: status.data?.bridge_seen_at ? new Date(status.data.bridge_seen_at).getTime() : null,
     winnerName: (winnerRow && winnerRow.name) || null,
   };
+}
+
+/** Eventos de la edición (o de un jugador), del más reciente al más antiguo. */
+export async function fetchEvents(
+  db: SupabaseClient, editionId: string,
+  opts: { player?: string; types?: FeedEvent["type"][]; limit?: number },
+): Promise<FeedEvent[] | null> {
+  let q = db.from("events")
+    .select(opts.player ? "id, type, data, at, players!inner(name)" : "id, type, data, at, players(name)")
+    .eq("edition_id", editionId);
+  if (opts.types) q = q.in("type", opts.types);
+  if (opts.player) q = q.eq("players.name", opts.player);
+  const res = await q.order("at", { ascending: false }).limit(opts.limit ?? 100);
+  if (res.error) return null;
+  return ((res.data ?? []) as unknown as EventRow[]).map(toFeed).filter((e): e is FeedEvent => e !== null);
+}
+
+type MissionRow = {
+  id: string; title: string; description: string | null; reward: string | null; type: Mission["kind"];
+  starts_at: string | null; ends_at: string | null;
+  mission_progress: { progress: number; target: number; completed_at: string | null; players: { name: string } | { name: string }[] | null }[];
+};
+
+export async function fetchMissions(db: SupabaseClient, editionId: string): Promise<Mission[] | null> {
+  const res = await db.from("missions")
+    .select("id, title, description, reward, type, starts_at, ends_at, mission_progress(progress, target, completed_at, players(name))")
+    .eq("edition_id", editionId).order("sort");
+  if (res.error) return null;
+  return ((res.data ?? []) as unknown as MissionRow[]).map((m) => {
+    const rows = (m.mission_progress ?? []).map((r) => ({ ...r, name: (Array.isArray(r.players) ? r.players[0] : r.players)?.name }))
+      .filter((r): r is typeof r & { name: string } => !!r.name);
+    return {
+      id: m.id, title: m.title, description: m.description ?? undefined, reward: m.reward ?? undefined, kind: m.type,
+      startsAt: m.starts_at ?? undefined, endsAt: m.ends_at ?? undefined,
+      done: rows.filter((r) => r.completed_at).map((r) => ({ name: r.name, at: r.completed_at! }))
+        .sort((a, b) => a.at.localeCompare(b.at)),
+      progress: rows.filter((r) => !r.completed_at && r.progress > 0)
+        .map((r) => ({ name: r.name, pct: Math.min(99, Math.round((r.progress / Math.max(1, r.target)) * 100)) }))
+        .sort((a, b) => b.pct - a.pct),
+    };
+  });
 }

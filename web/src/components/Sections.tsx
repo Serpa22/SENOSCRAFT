@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -156,7 +157,7 @@ export function Editions() {
                 {e.sealed ? (
                   <p className="mt-5 font-mono text-sm text-text-3">ARCHIVO SELLADO · PRÓXIMAMENTE</p>
                 ) : (
-                  <a href="#los-12" className="btn btn-primary mt-5" data-magnetic>Entrar en la edición</a>
+                  <Link href="/senosdeath-iii" className="btn btn-primary mt-5" data-magnetic>Entrar en la edición</Link>
                 )}
               </div>
             </article>
@@ -188,7 +189,7 @@ export function EliminationOverlay() {
       <div className="feed-in chamfer relative w-full max-w-md border border-sangre bg-abismo p-6 text-center shadow-[0_0_80px_rgba(255,51,85,.4)] sm:p-8">
         <p className="hud !text-sangre">Baja confirmada</p>
         <div className="relative mx-auto mt-5 w-36 sm:w-44">
-          <Avatar name={p.name} className="gray-out aspect-square w-full" />
+          <Avatar name={p.name} uuid={p.uuid} className="gray-out aspect-square w-full" />
           <span className="stamp absolute -right-6 bottom-3 border-4 border-sangre bg-abismo/80 px-2 py-0.5 font-display text-2xl font-extrabold text-sangre">
             #{p.place}
           </span>
@@ -222,8 +223,8 @@ export function Outro() {
             Mapa del mundo día a día, cementerio, ranking y misiones. Todo en directo, sin que nadie toque nada.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href="#supervivientes" className="btn btn-primary" data-magnetic>Ver en directo</a>
-            <a href="/direcciones" className="btn" data-magnetic>Direcciones visuales</a>
+            <Link href="/senosdeath-iii" className="btn btn-primary" data-magnetic>Ver en directo</Link>
+            <Link href="/servidor" className="btn" data-magnetic>Sobre el servidor</Link>
           </div>
         </div>
       </div>
@@ -245,6 +246,16 @@ export function Footer() {
           </div>
           <p className="hud">Java 26.3 · Vanilla · Whitelist</p>
         </div>
+        <nav aria-label="Pie" className="mt-8 flex flex-wrap gap-x-6 gap-y-1 text-sm text-text-2">
+          {[
+            ["/senosdeath-iii", "SENOSDEATH III"], ["/servidor", "Sobre el servidor"], ["/legal/aviso-legal", "Aviso legal"],
+            ["/legal/privacidad", "Privacidad"], ["/legal/cookies", "Cookies"],
+          ].map(([href, label]) => (
+            <Link key={href} href={href} className="inline-flex min-h-11 items-center underline-offset-4 hover:text-accent hover:underline">
+              {label}
+            </Link>
+          ))}
+        </nav>
         <p className="mt-8 border border-line-hi px-4 py-3 text-center font-mono text-xs leading-relaxed text-hueso sm:text-sm">
           NO ES UN PRODUCTO OFICIAL DE MINECRAFT. NO ESTÁ APROBADO NI ASOCIADO CON MOJANG O MICROSOFT.
         </p>

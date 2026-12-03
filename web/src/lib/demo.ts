@@ -14,6 +14,28 @@ export type Player = {
   cause?: string;
   diedAt?: string;
   title: string;
+  /** UUID de Minecraft: con él se pide la skin real. */
+  uuid?: string;
+  mobKills: number;
+  playerKills: number;
+  /** Distancia recorrida, en km. */
+  km: number;
+  killer?: string;
+  /** Inicio de la sesión en curso, si está conectado. */
+  sessionStart?: string;
+  lastSeen?: string;
+};
+
+export type Mission = {
+  id: string;
+  title: string;
+  description?: string;
+  reward?: string;
+  kind: "advancement" | "stat" | "manual";
+  startsAt?: string;
+  endsAt?: string;
+  done: { name: string; at: string }[];
+  progress: { name: string; pct: number }[];
 };
 
 export type FeedEvent = {
@@ -22,12 +44,14 @@ export type FeedEvent = {
   player: string;
   text: string;
   at: number;
+  /** Título original del logro (en inglés), para reconocer hitos. */
+  ref?: string;
 };
 
 export const EDITION_START = "2026-12-01T18:00:00+01:00";
 export const MAX_PLAYERS = 12;
 
-export const PLAYERS: Player[] = [
+const BASE: Omit<Player, "mobKills" | "playerKills" | "km">[] = [
   { name: "Serpainer", alive: true, online: true, dimension: "overworld", hours: 14.2, title: "El anfitrión" },
   { name: "Kraviz", alive: true, online: true, dimension: "nether", hours: 16.8, title: "Sin miedo, sin casco" },
   { name: "Nuvia_", alive: true, online: true, dimension: "overworld", hours: 11.4, title: "La arquitecta" },
@@ -48,6 +72,57 @@ export const PLAYERS: Player[] = [
   {
     name: "Bolillo", alive: false, online: false, hours: 0.8, place: 12, title: "47 minutos de gloria",
     cause: "Intentó nadar en lava", diedAt: "2026-12-01T18:47:00+01:00",
+  },
+];
+
+export const PLAYERS: Player[] = BASE.map((p) => {
+  const h = hash(p.name);
+  return {
+    ...p,
+    // La cuenta del anfitrión existe de verdad: sirve para enseñar cómo se ven las skins reales.
+    uuid: p.name === "Serpainer" ? "b5cbd72b83d441f3bef1d784923f2d9e" : undefined,
+    mobKills: Math.round(p.hours * (6 + (h % 9))),
+    playerKills: 0,
+    km: Math.round(p.hours * (1.2 + ((h >>> 5) % 10) / 10) * 10) / 10,
+    killer: p.name === "MadreMia" ? "zombi" : undefined,
+  };
+});
+
+/** Crónica de demostración (fechas fijas). */
+export const DEMO_TIMELINE: FeedEvent[] = ([
+  ["death", "Vexon", "se cayó desde un lugar alto · ELIMINADO #10", "2026-12-03T17:40:00+01:00"],
+  ["advancement", "Kraviz", "ha conseguido el logro «Tenemos que ir más profundo»", "2026-12-03T12:05:00+01:00"],
+  ["mission", "Morgath", "ha completado la misión «Armadura completa de hierro»", "2026-12-03T00:31:00+01:00"],
+  ["death", "MadreMia", "fue asesinada por un zombi · ELIMINADO #11", "2026-12-02T23:12:00+01:00"],
+  ["advancement", "Morgath", "ha conseguido el logro «¡Diamantes!»", "2026-12-02T21:48:00+01:00"],
+  ["mission", "Nuvia_", "ha completado la misión «Primera noche bajo techo»", "2026-12-02T07:02:00+01:00"],
+  ["advancement", "Zurdok", "ha conseguido el logro «Consigue una mejora»", "2026-12-01T20:15:00+01:00"],
+  ["death", "Bolillo", "intentó nadar en lava · ELIMINADO #12", "2026-12-01T18:47:00+01:00"],
+  ["advancement", "Serpainer", "ha conseguido el logro «Edad de Piedra»", "2026-12-01T18:22:00+01:00"],
+] as const).map(([type, player, text, at], i) => ({ id: `d${i}`, type, player, text, at: new Date(at).getTime() }));
+
+export const DEMO_MISSIONS: Mission[] = [
+  {
+    id: "m1", title: "Primera noche bajo techo", kind: "manual", reward: "Presumir en el grupo",
+    description: "Sobrevive a la primera noche dentro de algo que se pueda llamar casa.",
+    done: ["Nuvia_", "Serpainer", "Morgath", "Kraviz", "Zurdok", "ElTitoRafa"].map((name) => ({ name, at: "2026-12-02T07:02:00+01:00" })),
+    progress: [],
+  },
+  {
+    id: "m2", title: "Armadura completa de hierro", kind: "advancement", reward: "Un pico de diamante de los admins",
+    description: "Ponte las cuatro piezas. Sí, las botas también cuentan.",
+    done: [{ name: "Morgath", at: "2026-12-03T00:31:00+01:00" }],
+    progress: [],
+  },
+  {
+    id: "m3", title: "Cazador de zombis", kind: "stat", reward: "Título «Exterminador»",
+    description: "Acaba con 100 zombis sin que ninguno acabe contigo.",
+    done: [],
+    progress: [{ name: "Kraviz", pct: 64 }, { name: "Morgath", pct: 41 }, { name: "Serpainer", pct: 37 }, { name: "Zurdok", pct: 22 }],
+  },
+  {
+    id: "m4", title: "???", kind: "manual", startsAt: "2026-12-10T18:00:00+01:00",
+    done: [], progress: [],
   },
 ];
 

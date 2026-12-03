@@ -17,6 +17,8 @@ type Store = {
   online: number;
   lastDeathAt: number | null;
   editionStart: string;
+  /** Identificador de la edición en la base de datos; null en modo demostración. */
+  editionId: string | null;
   advancements: number;
   /** false si hace más de 90 s que el puente no da señales (solo en modo real). */
   serverLinked: boolean;
@@ -42,7 +44,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [events, setEvents] = useState<FeedEvent[]>([]);
   const [elimination, setElimination] = useState<Player | null>(null);
   const [now, setNow] = useState<number | null>(null);
-  const [live, setLive] = useState({ editionStart: EDITION_START, advancements: 47, bridgeSeenAt: null as number | null, winnerName: null as string | null });
+  const [live, setLive] = useState({ editionStart: EDITION_START, advancements: 47, bridgeSeenAt: null as number | null, winnerName: null as string | null, editionId: null as string | null });
   const seq = useRef(0);
   const ambient = useRef(0);
   /** Eliminados ya conocidos: para avisar solo de las muertes que ocurren con la página abierta. */
@@ -83,7 +85,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setEvents(snap.events);
       setLive({
         editionStart: snap.editionStart ?? EDITION_START, advancements: snap.advancements,
-        bridgeSeenAt: snap.bridgeSeenAt, winnerName: snap.winnerName,
+        bridgeSeenAt: snap.bridgeSeenAt, winnerName: snap.winnerName, editionId: snap.editionId,
       });
     };
     const soon = () => { clearTimeout(timer); timer = window.setTimeout(load, 250); };
@@ -156,6 +158,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       online: linked ? players.filter((p) => p.online).length : 0,
       lastDeathAt: deaths.length ? Math.max(...deaths) : null,
       editionStart: live.editionStart,
+      editionId: isLive ? live.editionId : null,
       advancements: live.advancements,
       serverLinked: linked,
       elimination,

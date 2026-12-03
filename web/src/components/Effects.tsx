@@ -32,25 +32,33 @@ export function Effects() {
       { rootMargin: "0px 0px -8% 0px" },
     );
     document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-    cleanups.push(() => io.disconnect());
+    // Lo que llegue después (otra página, datos en directo) también se revela.
+    const mo = new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => {
+      if (!(n instanceof HTMLElement)) return;
+      if (n.classList.contains("reveal")) io.observe(n);
+      n.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+    })));
+    mo.observe(document.body, { childList: true, subtree: true });
+    cleanups.push(() => { io.disconnect(); mo.disconnect(); });
 
     if (fine && !reduce) {
-      // Botones magnéticos
-      const mags = Array.from(document.querySelectorAll<HTMLElement>("[data-magnetic]"));
-      mags.forEach((el) => {
-        const move = (e: PointerEvent) => {
-          const r = el.getBoundingClientRect();
-          gsap.to(el, {
-            x: (e.clientX - r.left - r.width / 2) * 0.25,
-            y: (e.clientY - r.top - r.height / 2) * 0.35,
-            duration: 0.3, ease: "power3.out",
-          });
-        };
-        const leave = () => gsap.to(el, { x: 0, y: 0, duration: 0.6, ease: "elastic.out(1,0.45)" });
-        el.addEventListener("pointermove", move);
-        el.addEventListener("pointerleave", leave);
-        cleanups.push(() => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); });
-      });
+      // Botones magnéticos (por delegación: valen también para los que aparezcan después)
+      let hot: HTMLElement | null = null;
+      const release = () => { if (hot) gsap.to(hot, { x: 0, y: 0, duration: 0.6, ease: "elastic.out(1,0.45)" }); hot = null; };
+      const magnet = (e: PointerEvent) => {
+        const el = (e.target as HTMLElement).closest?.<HTMLElement>("[data-magnetic]") ?? null;
+        if (el !== hot) release();
+        if (!el) return;
+        hot = el;
+        const r = el.getBoundingClientRect();
+        gsap.to(el, {
+          x: (e.clientX - r.left - r.width / 2) * 0.25,
+          y: (e.clientY - r.top - r.height / 2) * 0.35,
+          duration: 0.3, ease: "power3.out",
+        });
+      };
+      window.addEventListener("pointermove", magnet, { passive: true });
+      cleanups.push(() => { window.removeEventListener("pointermove", magnet); release(); });
 
       // Cursor de mira
       const c = cursor.current!;

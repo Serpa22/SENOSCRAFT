@@ -1,13 +1,15 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const LINKS = [
-  { href: "#supervivientes", label: "Quedan" },
-  { href: "#los-12", label: "Los 12" },
-  { href: "#cifras", label: "Cifras" },
-  { href: "#ediciones", label: "Ediciones" },
+  { href: "/senosdeath-iii#los-12", label: "Los 12" },
+  { href: "/senosdeath-iii#cementerio", label: "Cementerio" },
+  { href: "/senosdeath-iii#ranking", label: "Ranking" },
+  { href: "/senosdeath-iii#misiones", label: "Misiones" },
+  { href: "/servidor", label: "Servidor" },
 ];
 
 export function Nav() {
@@ -34,19 +36,22 @@ export function Nav() {
       }`}
     >
       <div className="container-x flex h-16 items-center justify-between">
-        <a href="#top" className="flex items-center gap-3" aria-label="SENOS — inicio">
+        <Link href="/" className="flex items-center gap-3" aria-label="SENOS — inicio">
           <Image src="/brand/senosdeath-iii-600.webp" alt="" width={44} height={46} className="h-10 w-auto" />
           <span className="font-display text-lg font-extrabold tracking-tight">SENOS</span>
-        </a>
+        </Link>
         <nav aria-label="Principal" className="hidden items-center gap-8 md:flex">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="hud text-text-2 transition-colors hover:text-accent active:text-accent-hot">
+            <Link
+              key={l.href} href={l.href}
+              className="hud text-text-2 transition-colors hover:text-accent active:text-accent-hot"
+            >
               {l.label}
-            </a>
+            </Link>
           ))}
-          <a href="#supervivientes" className="btn btn-primary !min-h-10 !px-4 !text-[0.8125rem]" data-magnetic>
+          <Link href="/senosdeath-iii" className="btn btn-primary !min-h-10 !px-4 !text-[0.8125rem]" data-magnetic>
             En directo
-          </a>
+          </Link>
         </nav>
         <button
           className="flex h-11 w-11 items-center justify-center border border-line-hi active:scale-95 md:hidden"
@@ -66,15 +71,15 @@ export function Nav() {
       </div>
       {open && (
         <nav id="menu-movil" aria-label="Móvil" className="container-x flex flex-col pb-6 md:hidden">
-          {LINKS.map((l) => (
-            <a
+          {[{ href: "/senosdeath-iii", label: "En directo" }, ...LINKS].map((l) => (
+            <Link
               key={l.href}
               href={l.href}
               onClick={() => setOpen(false)}
               className="h-display flex min-h-14 items-center border-b border-line text-2xl active:text-accent"
             >
               {l.label}
-            </a>
+            </Link>
           ))}
         </nav>
       )}

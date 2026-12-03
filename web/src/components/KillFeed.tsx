@@ -14,7 +14,8 @@ const STYLE: Record<FeedEvent["type"], { label: string; color: string }> = {
 };
 
 export function KillFeed() {
-  const { events, now } = useStore();
+  const { events, now, players } = useStore();
+  const uuid = (name: string) => players.find((p) => p.name === name)?.uuid;
   return (
     <section aria-labelledby="feed-title" className="border-b border-line bg-abismo">
       <div className="container-x py-10">
@@ -35,7 +36,7 @@ export function KillFeed() {
                 }`}
                 style={{ opacity: 1 - i * 0.14 }}
               >
-                <Avatar name={e.player} dead={e.type === "death"} className="h-7 w-7 flex-none" />
+                <Avatar name={e.player} uuid={uuid(e.player)} dead={e.type === "death"} className="h-7 w-7 flex-none" />
                 <span className={`hud w-[4.6rem] flex-none !text-[0.6875rem] sm:w-[5.5rem] sm:!text-xs ${s.color}`}>{s.label}</span>
                 <p className="min-w-0 flex-1 truncate text-sm sm:text-[0.9375rem]">
                   <strong className="font-semibold">{e.player}</strong>{" "}
