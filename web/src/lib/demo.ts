@@ -1,5 +1,5 @@
 // DATOS DE DEMOSTRACIÓN — Fase 1 (dirección visual).
-// En la Fase 2 todo esto se sustituye por datos reales de Supabase (whitelist, logs y estadísticas).
+// La web los enseña solo mientras la edición no tenga jugadores reales en Supabase (puente sin conectar).
 
 export type Dimension = "overworld" | "nether" | "end";
 
@@ -18,7 +18,7 @@ export type Player = {
 
 export type FeedEvent = {
   id: string;
-  type: "join" | "leave" | "death" | "advancement" | "mission";
+  type: "join" | "leave" | "death" | "advancement" | "mission" | "winner";
   player: string;
   text: string;
   at: number;

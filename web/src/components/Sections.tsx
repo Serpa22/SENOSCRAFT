@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { EDITION_START, formatSurvived } from "@/lib/demo";
+import { formatSurvived } from "@/lib/demo";
 import { Avatar } from "./Avatar";
 import { useStore } from "./store";
 
@@ -30,13 +30,15 @@ function CountUp({ to, decimals = 0 }: { to: number; decimals?: number }) {
 }
 
 export function Stats() {
-  const { players, alive } = useStore();
+  const { players, alive, total, advancements, editionStart, now, mode } = useStore();
   const hours = players.reduce((s, p) => s + p.hours, 0);
+  const days = now ? Math.max(1, Math.floor((now - new Date(editionStart).getTime()) / 86_400_000) + 1) : 3;
+  const demo = mode === "demo";
   const items = [
-    { n: 3, label: "Días de edición", note: "Desde el 1 de diciembre de 2026" },
-    { n: hours, d: 1, label: "Horas jugadas", note: "Entre los doce. Alguno debería dormir." },
-    { n: 12 - alive, label: "Eliminados", note: "Y la lava ya lleva uno." },
-    { n: 47, label: "Logros conseguidos", note: "El más repetido: sobrevivir a la primera noche." },
+    { n: days, label: "Días de edición", note: "Desde el 1 de diciembre de 2026" },
+    { n: hours, d: 1, label: "Horas jugadas", note: "Entre todos. Alguno debería dormir." },
+    { n: total - alive, label: "Eliminados", note: demo ? "Y la lava ya lleva uno." : total === alive ? "De momento, nadie. De momento." : "No hay vuelta atrás." },
+    { n: advancements, label: "Logros conseguidos", note: demo ? "El más repetido: sobrevivir a la primera noche." : "Entre todos los supervivientes." },
   ];
   return (
     <section id="cifras" className="section-y border-y border-line bg-surface">
@@ -76,7 +78,7 @@ function Lock() {
 export function Editions() {
   const wrap = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const { alive } = useStore();
+  const { alive, total } = useStore();
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -147,7 +149,7 @@ export function Editions() {
               </div>
               <div className="relative">
                 <p className="hud hud-accent flex items-center gap-2">
-                  {e.sealed ? "Archivo en reconstrucción" : (<><span className="dot-live" aria-hidden="true" /> Edición activa · {alive}/12 con vida</>)}
+                  {e.sealed ? "Archivo en reconstrucción" : (<><span className="dot-live" aria-hidden="true" /> Edición activa · {alive}/{total} con vida</>)}
                 </p>
                 <h3 className="h-display mt-2 text-[clamp(1.6rem,6vw,3.25rem)]">{e.name}</h3>
                 <p className="mt-2 max-w-[36ch] text-text-2">{e.tag}</p>
@@ -167,7 +169,7 @@ export function Editions() {
 
 /* ───────── Aviso de eliminación a pantalla completa ───────── */
 export function EliminationOverlay() {
-  const { elimination: p, dismissElimination } = useStore();
+  const { elimination: p, dismissElimination, editionStart } = useStore();
   const btn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -197,7 +199,7 @@ export function EliminationOverlay() {
         </h2>
         <p className="mt-4 text-lg text-hueso">{p.cause}.</p>
         <p className="mt-1 font-mono text-sm text-text-2">
-          Sobrevivió {formatSurvived(EDITION_START, p.diedAt!)} · {p.hours.toFixed(1)} h jugadas
+          Sobrevivió {formatSurvived(editionStart, p.diedAt!)} · {p.hours.toFixed(1)} h jugadas
         </p>
         <button ref={btn} onClick={dismissElimination} className="btn mt-6 w-full">Presentar respetos</button>
       </div>

@@ -5,25 +5,30 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
-import { MAX_PLAYERS } from "@/lib/demo";
 import { useStore } from "./store";
 
 const Hero3D = dynamic(() => import("./Hero3D"), { ssr: false });
 
 export function LivePill() {
-  const { online, alive } = useStore();
+  const { online, alive, total, serverLinked } = useStore();
   return (
     <p
       className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap border border-line-hi bg-surface/80 px-3 font-pixel text-[0.75rem] uppercase tracking-[0.06em] backdrop-blur sm:gap-3 sm:px-4 sm:text-sm sm:tracking-[0.12em]"
       aria-live="polite"
     >
-      <span className="dot-live" aria-hidden="true" />
-      <span className="text-vivo">En línea</span>
-      <span className="text-text-3" aria-hidden="true">·</span>
-      <span>{online} conectados</span>
+      {serverLinked ? (
+        <>
+          <span className="dot-live" aria-hidden="true" />
+          <span className="text-vivo">En línea</span>
+          <span className="text-text-3" aria-hidden="true">·</span>
+          <span>{online} conectados</span>
+        </>
+      ) : (
+        <span className="text-antorcha">Sin señal del servidor</span>
+      )}
       <span className="text-text-3" aria-hidden="true">·</span>
       <span>
-        <span className="text-accent">{alive}/{MAX_PLAYERS}</span> con vida
+        <span className="text-accent">{alive}/{total}</span> con vida
       </span>
     </p>
   );

@@ -28,11 +28,11 @@
 - [x] Proyecto de Supabase `senos` creado (gratis, región París; `edgelab` pausado con OK del dueño) y migraciones aplicadas
 - [x] `ingest` desplegada y asesor de seguridad de Supabase sin avisos
 - [ ] Guardar el secreto `INGEST_SECRET` en Supabase (a mano: el formulario automático está desactivado)
-- [ ] Vercel: falta conectar GitHub a la cuenta de Vercel para poder desplegar
+- [x] Vercel: proyecto `senos` enlazado al repositorio (cada push a la rama despliega) · https://senos-delta.vercel.app
 - [ ] Lector por consola en vivo (Pterodactyl/Pelican) cuando se sepa qué panel es
 - [ ] Probar el acceso SFTP contra el panel real (escrito, sin probar: aquí no hay servidor SFTP)
 - [ ] Traducción al español de los títulos de los logros
-- [ ] Conectar la web a Supabase (sustituir los datos de demostración)
+- [x] Web conectada a Supabase (Realtime + sondeo de 30 s; aviso «sin señal» a los 90 s; demo solo si la edición no tiene jugadores)
 
 ## Fase 3 · Frontend completo
 - [ ] Edición III (en directo, cementerio, ranking, misiones, crónica, reglas, último en pie)

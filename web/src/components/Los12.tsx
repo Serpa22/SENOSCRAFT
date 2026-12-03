@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { EDITION_START, Player, formatAgo, formatSurvived } from "@/lib/demo";
+import { Player, formatAgo, formatSurvived } from "@/lib/demo";
 import { Avatar } from "./Avatar";
 import { useStore } from "./store";
 
 const DIM: Record<string, string> = { overworld: "Overworld", nether: "Nether", end: "End" };
 
-function Detail({ p, now }: { p: Player; now: number | null }) {
+function Detail({ p, now, start }: { p: Player; now: number | null; start: string }) {
   const survived = p.alive
-    ? now ? formatAgo(now - new Date(EDITION_START).getTime()) : "—"
-    : formatSurvived(EDITION_START, p.diedAt!);
+    ? now ? formatAgo(now - new Date(start).getTime()) : "—"
+    : formatSurvived(start, p.diedAt!);
   return (
     <div className="chamfer relative flex gap-5 border border-line bg-surface p-5 sm:p-6 lg:flex-col lg:gap-6">
       <div className="relative w-28 flex-none sm:w-36 lg:w-full">
@@ -30,7 +30,7 @@ function Detail({ p, now }: { p: Player; now: number | null }) {
           {p.alive ? (p.online ? `● Conectado · ${DIM[p.dimension ?? "overworld"]}` : "Con vida") : `Eliminado · #${p.place}`}
         </p>
         <h3 className="h-display mt-2 break-words text-2xl sm:text-3xl">{p.name}</h3>
-        <p className="mt-1 text-sm italic text-text-2">«{p.title}»</p>
+        {p.title && <p className="mt-1 text-sm italic text-text-2">«{p.title}»</p>}
         <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 font-mono text-sm">
           <div>
             <dt className="hud !text-[0.6875rem]">Horas jugadas</dt>
@@ -53,7 +53,7 @@ function Detail({ p, now }: { p: Player; now: number | null }) {
 }
 
 export function Los12() {
-  const { players, now } = useStore();
+  const { players, now, total, editionStart } = useStore();
   const [sel, setSel] = useState(players[0].name);
   const current = players.find((p) => p.name === sel) ?? players[0];
   // Vivos primero; los caídos por orden de puesto
@@ -66,7 +66,7 @@ export function Los12() {
           <div>
             <p className="hud hud-accent reveal">Selecciona superviviente</p>
             <h2 className="h-display reveal mt-3 text-[clamp(2.75rem,9vw,6rem)]">
-              Los <span className="text-accent">12</span>
+              Los <span className="text-accent">{total}</span>
             </h2>
           </div>
           <p className="reveal max-w-sm text-text-2">
@@ -76,7 +76,7 @@ export function Los12() {
 
         <div className="mt-10 grid gap-5 lg:grid-cols-[300px_1fr] lg:gap-8">
           <div className="reveal lg:sticky lg:top-24 lg:self-start">
-            <Detail p={current} now={now} />
+            <Detail p={current} now={now} start={editionStart} />
           </div>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
             {sorted.map((p, i) => {

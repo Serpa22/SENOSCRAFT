@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MAX_PLAYERS, formatAgo } from "@/lib/demo";
+import { formatAgo } from "@/lib/demo";
 import { useStore } from "./store";
 
 // Fragmentos de cristal: polígonos que cubren el dígito
@@ -51,7 +51,7 @@ function ShatterNumber({ value }: { value: number }) {
 }
 
 export function Survivors() {
-  const { alive, lastDeathAt, now, simulateElimination, winner } = useStore();
+  const { alive, total, lastDeathAt, now, simulateElimination, winner, mode } = useStore();
   return (
     <section id="supervivientes" className="section-y relative overflow-hidden border-y border-line bg-surface">
       <div
@@ -66,12 +66,12 @@ export function Survivors() {
             <ShatterNumber value={alive} />
           </span>
           <span className="block">
-            de <span className="text-hueso">{MAX_PLAYERS}</span>
+            de <span className="text-hueso">{total}</span>
           </span>
         </h2>
         {/* Barra de vidas */}
         <div className="reveal mx-auto mt-10 flex max-w-md justify-center gap-1.5" aria-hidden="true">
-          {Array.from({ length: MAX_PLAYERS }, (_, i) => (
+          {Array.from({ length: total }, (_, i) => (
             <span
               key={i}
               className={`h-3 flex-1 transition-colors duration-700 ${
@@ -84,12 +84,17 @@ export function Survivors() {
           {winner ? (
             <>Solo queda <span className="text-antorcha">{winner.name}</span>. Se acabó.</>
           ) : (
+            lastDeathAt === null ? (
+            <>Nadie ha caído todavía. <span className="text-hueso">Todavía.</span></>
+          ) : (
             <>
               Última muerte hace{" "}
               <span className="text-hueso">{now ? formatAgo(now - lastDeathAt) : "—"}</span>
             </>
+          )
           )}
         </p>
+        {mode === "demo" && (
         <div className="reveal mt-8 flex flex-col items-center gap-2">
           <button className="btn" onClick={simulateElimination} disabled={alive <= 1} data-magnetic>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -99,6 +104,7 @@ export function Survivors() {
           </button>
           <p className="text-sm text-text-3">Botón solo de demostración: nadie muere de verdad (todavía).</p>
         </div>
+        )}
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import { DemoBanner } from "@/components/DemoBanner";
 import { Effects } from "@/components/Effects";
 import { Hero } from "@/components/Hero";
 import { Intro } from "@/components/Intro";
@@ -15,9 +16,7 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <p className="border-y border-line bg-elevated px-4 py-2 text-center font-mono text-xs text-text-2">
-          MAQUETA DE DISEÑO · Los jugadores y eventos son de demostración hasta conectar el servidor real.
-        </p>
+        <DemoBanner />
         <Survivors />
         <KillFeed />
         <Los12 />
