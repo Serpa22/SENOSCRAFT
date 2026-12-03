@@ -42,6 +42,19 @@ Copia `bridge/.env.example` a `bridge/.env` y rellena:
 | `PANEL_URL` | La dirección del panel, tal como sale en el navegador |
 | `PANEL_SERVER_ID` | El código que va detrás de `/server/` en esa dirección |
 | `PANEL_API_KEY` | La clave del paso 1 |
+| `FILES_MODE` | `panel` |
+| `SERVER_TZ` | `UTC` (comprobado: el registro de este servidor va en hora UTC) |
+
+El archivo `.env` vive solo en el ordenador donde corre el puente. No se sube al repositorio ni se comparte.
+
+### En Windows, desde cero
+
+1. Instala **Node.js 22.18 o más nuevo** desde nodejs.org (el instalador «LTS» vale, con todo por defecto).
+2. Descarga el proyecto: en GitHub, botón verde **Code → Download ZIP**, y descomprímelo (por ejemplo en `C:\senos`).
+3. Entra en la carpeta `bridge`, copia `.env.example`, renombra la copia a `.env` y ábrela con el Bloc de notas
+   para rellenar la tabla de arriba.
+4. En la carpeta `bridge`, escribe `cmd` en la barra de direcciones del Explorador y pulsa Intro: se abre una
+   ventana negra ya colocada en esa carpeta. Ahí van los comandos de los pasos 3 y 4.
 
 ## Paso 3 · Importar lo que ya ha pasado
 
@@ -55,8 +68,8 @@ npm run import            # lo envía a la web
 Reconstruye la edición desde el 1 de diciembre: entradas, salidas, logros, eliminaciones (con su causa, hora y
 puesto) y horas jugadas. Se puede repetir sin miedo: no duplica nada.
 
-Para esto sí hace falta la zona horaria real en `SERVER_TZ` (el registro solo trae la hora). El puente la detecta
-solo al arrancar (`npm start`) y la escribe en pantalla: cópiala de ahí.
+Si alguien cayó y ha sido revivido (ritual o admin), la importación lo ve: lee el modo de juego guardado de cada
+jugador y, si un caído vuelve a estar en supervivencia, la web lo devuelve a los vivos y anota la resurrección.
 
 ## Paso 4 · Dejarlo encendido
 
@@ -66,6 +79,11 @@ npm start
 
 El puente manda un latido cada 30 s. Si la web o la red se caen, guarda los eventos en disco y los reenvía al
 volver. Si se corta la consola en vivo, reconecta solo y repasa el archivo del registro para no perder nada.
+
+El ordenador tiene que estar encendido y con esa ventana abierta. Si se apaga, no se pierde nada: al volver a
+arrancar, el puente repasa el registro desde donde lo dejó. Para que arranque solo en Windows: **Programador de
+tareas → Crear tarea básica → Al iniciar sesión → Iniciar un programa**, programa `cmd`, argumentos
+`/c npm start`, «Iniciar en» la carpeta `bridge`.
 
 ## Cosas que conviene saber
 

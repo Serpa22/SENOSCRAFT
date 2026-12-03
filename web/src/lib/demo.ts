@@ -40,7 +40,7 @@ export type Mission = {
 
 export type FeedEvent = {
   id: string;
-  type: "join" | "leave" | "death" | "advancement" | "mission" | "winner";
+  type: "join" | "leave" | "death" | "advancement" | "mission" | "winner" | "revive";
   player: string;
   text: string;
   at: number;

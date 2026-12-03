@@ -40,6 +40,7 @@ function toFeed(r: EventRow): FeedEvent | null {
     case "leave": text = "ha salido del servidor"; break;
     case "advancement": text = `ha conseguido ${ADV[String(d.kind)] ?? "el logro"} «${advancementEs(String(d.title ?? "?"))}»`; break;
     case "mission": text = `ha completado la misión «${String(d.title ?? "?")}»`; break;
+    case "revive": text = "ha regresado del abismo. Vuelve a la partida."; break;
     case "winner": text = "es el último en pie. Fin de la edición."; break;
     case "death":
       text = withoutName(d.message_es as string, p.name) + (d.place ? ` · ELIMINADO #${d.place}` : "");

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEATH_ES, DEATH_TEMPLATES, parseLine, renderTemplate } from "../src/parser.ts";
+import { DEATH_ES, DEATH_TEMPLATES, parseLine, renderTemplate, undecorate } from "../src/parser.ts";
 
 const players = new Set(["Serpainer", "Kraviz", "El_William_12"]);
 const line = (msg: string, thread = "Server thread") => `[21:04:11] [${thread}/INFO]: ${msg}`;
@@ -82,4 +82,26 @@ test("entradas, salidas, UUID y logros", () => {
   assert.equal(parseLine(line("<Kraviz> Kraviz has made the advancement [Stone Age]"), players), null);
   assert.equal(parseLine(line("Kraviz lost connection: Disconnected"), players), null);
   assert.equal(parseLine("basura sin formato", players), null);
+});
+
+test("formato real de 26.3: «System chat:» y nombres adornados con el equipo", () => {
+  const known = new Set(["avrilitus", "El_William_12", "Sogeeking007"]);
+  const L = (msg: string) => parseLine(`[13:16:36] [Server thread/INFO]: ${msg}`, known);
+  assert.deepEqual(L("System chat: [Miembro] avrilitus  🏅🏅     joined the game"), { kind: "join", time: "13:16:36", name: "avrilitus" });
+  assert.equal(L("System chat: [Administrador] El_William_12  🏅🏅 ✦     left the game")?.kind, "leave");
+  assert.equal(L("System chat: avrilitus joined the game")?.kind, "join");
+  const d = L("System chat: [Miembro] Sogeeking007  🏅🏅     was slain by Enderman");
+  assert.equal(d?.kind, "death");
+  assert.equal(d?.kind === "death" && d.deathKey, "death.attack.mob");
+  const pvp = L("System chat: [Miembro] avrilitus  🏅🏅     was slain by [Administrador] El_William_12  🏅🏅");
+  assert.equal(pvp?.kind === "death" && pvp.killer, "El_William_12");
+  assert.equal(pvp?.kind === "death" && pvp.deathKey, "death.attack.player");
+  const a = L("System chat: [Miembro] avrilitus  🏅🏅     has made the advancement [Stone Age]");
+  assert.equal(a?.kind === "advancement" && a.title, "Stone Age");
+  // Respuestas de comandos y chat: nada
+  assert.equal(L("System chat: [[Miembro] avrilitus  🏅🏅    : Triggered [pd_day]]"), null);
+  assert.equal(L("[Not Secure] <avrilitus> System chat: Sogeeking007 was slain by Enderman"), null);
+  assert.equal(L("<avrilitus> System chat: Sogeeking007 fell from a high place"), null);
+  assert.equal(L("Player avrilitus standing on air - force-sending blocks below"), null);
+  assert.equal(undecorate("[Miembro] avrilitus  🏅🏅     was slain by Zombie", known), "avrilitus was slain by Zombie");
 });

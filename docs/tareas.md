@@ -36,7 +36,10 @@
 
 - [x] Panel de Vultam identificado (tipo Pterodactyl): conector por su API (consola en vivo + archivos), sin RCON ni reinicio. Probado contra un panel simulado; falta probarlo contra el real
 - [x] Zona horaria del servidor: el puente la detecta sola (`SERVER_TZ=auto`)
-- [ ] Del dueño: dirección del panel + código del servidor, clave de API de una cuenta invitada (solo en el `.env`), y decidir dónde corre el puente
+- [x] Acceso al panel real comprobado en solo lectura (archivos, registro en UTC, `hardcore=true`). Falta probar la consola en vivo desde el ordenador del dueño
+- [x] Formato real del registro 26.3 (`System chat:` y nombres con prefijo de equipo): importación de prueba con 240 entradas, 3 muertes, 9 jugadores
+- [x] Resurrecciones (datapack del servidor: ritual hasta el día 10 o admin): el puente lee el modo de juego guardado y la web deshace la eliminación y anota el regreso
+- [ ] Del dueño: poner `INGEST_SECRET` en Supabase, arrancar el puente en su ordenador (guía, pasos 2–4) y renovar la clave del panel
 
 ## Fase 3 · Frontend completo
 - [x] Edición III `/senosdeath-iii` (en directo, Los 12, cementerio, ranking con podio 3D, misiones, crónica, reglas, último en pie)

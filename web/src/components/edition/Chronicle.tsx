@@ -17,6 +17,8 @@ function milestones(events: FeedEvent[], live: boolean): Milestone[] {
     if (e.type === "death") {
       deaths += 1;
       out.push({ id: e.id, at: e.at, tag: deaths === 1 ? "Primera sangre" : "Eliminación", color: "text-sangre border-sangre", title: e.player, text: e.text });
+    } else if (e.type === "revive") {
+      out.push({ id: e.id, at: e.at, tag: "Resurrección", color: "text-accent border-accent", title: e.player, text: e.text });
     } else if (e.type === "winner") {
       out.push({ id: e.id, at: e.at, tag: "Último en pie", color: "text-antorcha border-antorcha", title: e.player, text: "gana SENOSDEATH III." });
     } else if (e.type === "mission") {
@@ -37,7 +39,7 @@ function milestones(events: FeedEvent[], live: boolean): Milestone[] {
 
 export function Chronicle() {
   const { mode, editionStart } = useStore();
-  const events = useEditionEvents({ types: ["death", "advancement", "mission", "winner"], limit: 500 });
+  const events = useEditionEvents({ types: ["death", "revive", "advancement", "mission", "winner"], limit: 500 });
   const items = milestones(events ?? [], mode === "live");
   const days = new Map<string, Milestone[]>();
   items.forEach((m) => days.set(dayKey(m.at), [...(days.get(dayKey(m.at)) ?? []), m]));

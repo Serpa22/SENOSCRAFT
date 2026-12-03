@@ -5,7 +5,7 @@ import { LogReader } from "./events.ts";
 import { LocalFiles, SftpFiles, type FileAccess } from "./files.ts";
 import { PteroApi, PteroConsole, PteroFiles } from "./ptero.ts";
 import { parseDeathLocation, parseDimension, parseList, Rcon } from "./rcon.ts";
-import { advancementsItem, detectPlayerDirs, readRoster, statsItem } from "./server-data.ts";
+import { advancementsItem, detectPlayerDirs, gamemodeItem, playerDataDir, readRoster, statsItem } from "./server-data.ts";
 import { dateInTz, loadEnv, log, Outbox, readConfig, State, type Item } from "./util.ts";
 
 loadEnv();
@@ -225,6 +225,17 @@ async function pollPlayerFiles() {
         outbox.push(item);
         state.data.fileMtimes[id] = f.mtimeMs;
       }
+    }
+    // Modo de juego guardado: detecta resurrecciones (ritual o admin) sin preguntar nada por consola.
+    const dataDir = playerDataDir(dirs.stats, cfg.worldDir);
+    for (const f of await files.list(dataDir)) {
+      if (!f.name.endsWith(".dat")) continue;
+      const id = `data/${f.name}`;
+      if (state.data.fileMtimes[id] === f.mtimeMs) continue;
+      const item = gamemodeItem(f.name.slice(0, -4).toLowerCase(), await files.read(`${dataDir}/${f.name}`), new Date(f.mtimeMs || Date.now()));
+      if (!item) continue;
+      outbox.push(item);
+      state.data.fileMtimes[id] = f.mtimeMs;
     }
     state.save();
   } catch (e) {

@@ -1,4 +1,5 @@
 // Lectura de whitelist, usercache, estadísticas y logros del servidor.
+import zlib from "node:zlib";
 import type { FileAccess } from "./files.ts";
 import type { Item } from "./util.ts";
 
@@ -86,4 +87,33 @@ export function advancementsItem(uuid: string, raw: string, at: Date): Item | nu
     done[id] = new Date(dates.length ? Math.max(...dates) : at.getTime()).toISOString();
   }
   return { type: "advancements", uuid, at: at.toISOString(), done };
+}
+
+/** Carpeta con los datos de cada jugador (26.3: world/players/data; antes: world/playerdata). */
+export function playerDataDir(statsDir: string, world: string): string {
+  return statsDir.endsWith("/players/stats") ? statsDir.replace(/stats$/, "data") : `${world}/playerdata`;
+}
+
+const GAMEMODE_TAG = Buffer.concat([Buffer.from([0x03, 0x00, 0x0e]), Buffer.from("playerGameType")]);
+const HEALTH_TAG = Buffer.concat([Buffer.from([0x05, 0x00, 0x06]), Buffer.from("Health")]);
+
+/**
+ * Modo de juego guardado del jugador (0 supervivencia, 3 espectador…). En SENOSDEATH III quien muere pasa a
+ * espectador y quien es revivido vuelve a supervivencia: es la forma fiable de saber quién sigue en la partida.
+ */
+export function gamemodeItem(uuid: string, gz: Buffer, at: Date): Item | null {
+  let nbt: Buffer;
+  try {
+    nbt = zlib.gunzipSync(gz);
+  } catch {
+    return null; // el servidor lo estaba escribiendo
+  }
+  const i = nbt.indexOf(GAMEMODE_TAG);
+  if (i < 0 || i + GAMEMODE_TAG.length + 4 > nbt.length) return null;
+  const mode = nbt.readInt32BE(i + GAMEMODE_TAG.length);
+  if (mode < 0 || mode > 3) return null;
+  // Vida guardada: quien se queda en la pantalla de muerte sigue «en supervivencia» pero con 0 de vida.
+  const h = nbt.indexOf(HEALTH_TAG);
+  const health = h >= 0 && h + HEALTH_TAG.length + 4 <= nbt.length ? nbt.readFloatBE(h + HEALTH_TAG.length) : null;
+  return { type: "gamemode", uuid, at: at.toISOString(), mode, alive: health === null ? null : health > 0 };
 }

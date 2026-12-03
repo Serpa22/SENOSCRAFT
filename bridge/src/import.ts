@@ -7,7 +7,7 @@ import zlib from "node:zlib";
 import { LogReader } from "./events.ts";
 import { LocalFiles, SftpFiles, type FileAccess } from "./files.ts";
 import { PteroApi, PteroFiles } from "./ptero.ts";
-import { advancementsItem, detectPlayerDirs, readRoster, readServerProperty, statsItem } from "./server-data.ts";
+import { advancementsItem, detectPlayerDirs, gamemodeItem, playerDataDir, readRoster, readServerProperty, statsItem } from "./server-data.ts";
 import { dateInTz, loadEnv, log, Outbox, readConfig, State, type Item } from "./util.ts";
 
 loadEnv();
@@ -87,9 +87,20 @@ for (const [dir, kind] of [[dirs.stats, "stats"], [dirs.advancements, "advanceme
   }
 }
 
+// Estado real de cada jugador (espectador = caído; supervivencia = sigue o ha sido revivido)
+const dataDir = playerDataDir(dirs.stats, cfg.worldDir);
+for (const f of await files.list(dataDir)) {
+  if (!f.name.endsWith(".dat")) continue;
+  const it = gamemodeItem(f.name.slice(0, -4).toLowerCase(), await files.read(`${dataDir}/${f.name}`), new Date(f.mtimeMs));
+  if (it) { items.push(it); counts.gamemode = (counts.gamemode ?? 0) + 1; }
+}
+
 log("info", `Importación: ${roster.length} jugadores, ${logs.length + (latest ? 1 : 0)} logs`, counts);
 if (dry) {
   for (const it of items.filter((i) => i.type === "death")) console.log(`  ${it.at}  ${it.message_es}`);
+  const names = new Map(roster.map((r) => [r.uuid.toLowerCase(), r.name]));
+  const MODES = ["supervivencia", "creativo", "aventura", "espectador"];
+  for (const it of items.filter((i) => i.type === "gamemode")) console.log(`  ${names.get(String(it.uuid)) ?? it.uuid}: ${MODES[Number(it.mode)]}${it.alive === false ? " · sin vida" : it.alive === null ? " · vida ?" : ""} (guardado ${it.at})`);
   process.exit(0);
 }
 

@@ -6,7 +6,7 @@ export const MAX_BATCH = 500;
 export const MAX_SKEW_MS = 5 * 60 * 1000;
 
 const ALLOWED_TYPES = new Set([
-  "roster", "heartbeat", "ping", "bridge_error", "stats", "advancements",
+  "roster", "heartbeat", "ping", "bridge_error", "stats", "advancements", "gamemode",
   "death", "death_location", "join", "leave", "advancement",
 ]);
 
@@ -45,6 +45,8 @@ function validItem(it: unknown): string | null {
   for (const f of ["death_key", "killer", "weapon", "message_en", "message_es", "message"]) {
     if (o[f] !== undefined && o[f] !== null && (typeof o[f] !== "string" || (o[f] as string).length > 500)) return `${f} inválido`;
   }
+  if (o.type === "gamemode" && (typeof o.uuid !== "string" || ![0, 1, 2, 3].includes(o.mode as number)
+    || (o.alive !== undefined && o.alive !== null && typeof o.alive !== "boolean"))) return "modo de juego inválido";
   if (o.type === "roster") {
     if (!Array.isArray(o.players) || o.players.length > 200) return "roster inválido";
     for (const p of o.players as Record<string, unknown>[]) {

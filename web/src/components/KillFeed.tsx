@@ -10,6 +10,7 @@ const STYLE: Record<FeedEvent["type"], { label: string; color: string }> = {
   death: { label: "Eliminado", color: "text-sangre" },
   advancement: { label: "Logro", color: "text-antorcha" },
   mission: { label: "Misión", color: "text-accent" },
+  revive: { label: "Regresa", color: "text-accent" },
   winner: { label: "Ganador", color: "text-antorcha" },
 };
 

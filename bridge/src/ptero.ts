@@ -29,6 +29,15 @@ export class PteroApi {
     if (!res.ok) throw new Error(`panel ${res.status} en ${path.split("?")[0]}`);
     return (await res.json()) as T;
   }
+
+  async raw(path: string): Promise<Buffer> {
+    const res = await fetch(this.base + path, {
+      headers: { authorization: `Bearer ${this.opts.key}` },
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!res.ok) throw new Error(`panel ${res.status} en ${path.split("?")[0]}`);
+    return Buffer.from(await res.arrayBuffer());
+  }
 }
 
 /** Archivos del servidor por la API del panel (solo lectura). */
@@ -60,12 +69,9 @@ export class PteroFiles implements FileAccess {
     const hit = (await this.list(i < 0 ? "" : p.slice(0, i))).find((f) => f.name === name);
     return hit ? { size: hit.size, mtimeMs: hit.mtimeMs } : null;
   }
-  /** Descarga binaria (vale también para los .log.gz) con un enlace firmado de un solo uso. */
-  async read(p: string) {
-    const res = await this.api.get(`/files/download?file=${encodeURIComponent(this.abs(p))}`);
-    const file = await fetch(res.attributes.url, { signal: AbortSignal.timeout(60000) });
-    if (!file.ok) throw new Error(`descarga ${file.status} de ${p}`);
-    return Buffer.from(await file.arrayBuffer());
+  /** Contenido tal cual, byte a byte (vale también para los .log.gz). */
+  read(p: string) {
+    return this.api.raw(`/files/contents?file=${encodeURIComponent(this.abs(p))}`);
   }
   /** La API no permite leer a trozos: se baja entero y se recorta. Por eso en este modo el log se repasa con calma. */
   async readFrom(p: string, offset: number) {
@@ -148,10 +154,11 @@ export class PteroConsole {
           const line = part.replace(ANSI, "").replace(/\r$/, "");
           if (!line) continue;
           const w = this.waiter;
-          if (w && w.match.test(line.slice(line.indexOf("]: ") + 3))) {
+          const body = line.slice(line.indexOf("]: ") + 3).replace(/^System chat: /, "");
+          if (w && w.match.test(body)) {
             clearTimeout(w.timer);
             this.waiter = null;
-            w.resolve(line.slice(line.indexOf("]: ") + 3));
+            w.resolve(body);
           }
           this.onLine(line);
         }
@@ -189,6 +196,7 @@ const NAME = "[A-Za-z0-9_]{1,16}";
 export function expectFor(cmd: string): RegExp | null {
   if (cmd === "list") return /^There are \d+ of a max of \d+ players online/;
   const m = new RegExp(`^data get entity (${NAME}) (Dimension|LastDeathLocation)$`).exec(cmd);
-  if (m) return new RegExp(`^(${m[1]} has the following entity data: |No entity was found|Found no elements matching)`);
+  // El nombre puede venir adornado con su equipo: «[Miembro] Nick  🏅🏅     has the following…»
+  if (m) return new RegExp(`^((?:\\[[^\\]]*\\] )?${m[1]}(?![A-Za-z0-9_]).*?has the following entity data: |No entity was found|Found no elements matching)`);
   return null;
 }

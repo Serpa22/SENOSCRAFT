@@ -118,7 +118,10 @@ export class Rcon {
 export function parseList(out: string): { online: number; max: number; names: string[] } | null {
   const m = /There are (\d+) of a max of (\d+) players online:\s*(.*)$/s.exec(out.trim());
   if (!m) return null;
-  const names = m[3].split(",").map((s) => s.trim()).filter(Boolean);
+  // Con equipos, cada nombre llega adornado: «[Miembro] Nick  🏅🏅». Nos quedamos con el nick.
+  const names = m[3].split(",")
+    .map((s) => /[A-Za-z0-9_]{1,16}/.exec(s.trim().replace(/^\[[^\]]*\]\s*/, ""))?.[0] ?? "")
+    .filter(Boolean);
   return { online: Number(m[1]), max: Number(m[2]), names };
 }
 

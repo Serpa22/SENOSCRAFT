@@ -60,6 +60,20 @@ const ADV: [RegExp, "task" | "goal" | "challenge"][] = [
   [new RegExp(`^(${NAME}) has completed the challenge \\[(.+)\\]$`), "challenge"],
 ];
 
+/**
+ * Quita los adornos de equipo que el servidor añade al nombre («[Miembro] Nick  🏅🏅    » → «Nick»).
+ * Solo se aplica a mensajes del sistema, y solo alrededor de nicks conocidos.
+ */
+export function undecorate(text: string, knownPlayers: ReadonlySet<string>): string {
+  let out = text;
+  for (const name of knownPlayers) {
+    if (!out.includes(name)) continue;
+    const re = new RegExp(`(?:\\[[^\\[\\]]{1,32}\\] )?(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])((?:[ \\t]+[^\\x00-\\x7f]+)+[ \\t]*)?`, "g");
+    out = out.replace(re, (_m, suffix) => (suffix ? `${name} ` : name));
+  }
+  return out.trimEnd();
+}
+
 function stripBrackets(s: string | undefined): string | null {
   if (!s) return null;
   return s.replace(/^\[(.*)\]$/, "$1");
@@ -86,7 +100,10 @@ export function deathMessageEs(key: string, name: string, killer: string | null,
 export function parseLine(line: string, knownPlayers: ReadonlySet<string>): Parsed | null {
   const m = LINE.exec(line.trimEnd());
   if (!m) return null;
-  const [, time, thread, , msg] = m;
+  const [, time, thread, , raw] = m;
+  // Desde 26.3 los mensajes del sistema (entradas, muertes, logros) llevan este prefijo. El chat de los
+  // jugadores nunca lo lleva, así que no sirve para colar nada.
+  const msg = raw.startsWith("System chat: ") ? undecorate(raw.slice(13), knownPlayers) : raw;
 
   if (thread.startsWith("User Authenticator")) {
     const u = UUID_LINE.exec(msg);
