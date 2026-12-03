@@ -25,8 +25,10 @@
 - [x] Prueba de extremo a extremo con 5 bots (29/29 comprobaciones, ~1 s de latencia media)
 - [x] Web caída a propósito → la cola reenvía todo al volver
 - [x] Importación histórica desde cero, repetible sin duplicados
-- [ ] Crear el proyecto de Supabase real y aplicar migraciones (PUNTO DE CONTROL 4: la organización ya tiene 2 proyectos activos)
-- [ ] Desplegar `ingest`, pasar los avisos de seguridad de Supabase y activar el cron
+- [x] Proyecto de Supabase `senos` creado (gratis, región París; `edgelab` pausado con OK del dueño) y migraciones aplicadas
+- [x] `ingest` desplegada y asesor de seguridad de Supabase sin avisos
+- [ ] Guardar el secreto `INGEST_SECRET` en Supabase (a mano: el formulario automático está desactivado)
+- [ ] Vercel: falta conectar GitHub a la cuenta de Vercel para poder desplegar
 - [ ] Lector por consola en vivo (Pterodactyl/Pelican) cuando se sepa qué panel es
 - [ ] Probar el acceso SFTP contra el panel real (escrito, sin probar: aquí no hay servidor SFTP)
 - [ ] Traducción al español de los títulos de los logros
