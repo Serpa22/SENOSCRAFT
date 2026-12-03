@@ -10,10 +10,10 @@ Edición activa: **SENOSDEATH III** (12 jugadores, muerte permanente).
 | Carpeta | Contenido | Estado |
 | --- | --- | --- |
 | `web/` | Web (Next.js 16, Tailwind 4, GSAP, Three.js) | Fase 1: home en alta fidelidad con datos de demostración |
-| `bridge/` | Puente SenosBridge (RCON + logs + estadísticas) | Pendiente (Fase 2) |
+| `bridge/` | Puente SenosBridge (RCON + logs + estadísticas) | Escrito y probado en local con bots |
 | `map/` | Mapa diario (BlueMap CLI) | Pendiente (Fase 4) |
-| `supabase/` | Migraciones, Edge Functions, cron | Pendiente (Fase 2) |
-| `docs/` | Guías y lista de tareas | `docs/tareas.md` |
+| `supabase/` | Migraciones, Edge Function `ingest` | Probado en PostgreSQL local; falta crear el proyecto real |
+| `docs/` | Guías y lista de tareas | `docs/tareas.md`, `docs/guia-servidor.md` |
 
 ## Arrancar la web en local
 

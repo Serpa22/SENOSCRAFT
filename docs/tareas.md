@@ -10,15 +10,27 @@
 - [x] Home en alta fidelidad: intro de vóxeles, hero 3D, píldora en vivo, marcador con rotura de cristal,
       kill feed, «Los 12», cifras, selector de ediciones fijado, aviso de eliminación, 404
 - [x] Revisión con capturas en móvil (390 px) y escritorio (1440 px), sin errores de consola
-- [ ] OK del dueño a la dirección visual
+- [x] OK del dueño a la dirección visual (dirección A, «Fuego violeta»)
 - [ ] Logo en SVG: el logo es una ilustración con texturas; un trazado automático lo estropea. Se usa el
       original en AVIF/WebP y se propondrá aparte una versión vectorial simplificada (favicon, una tinta)
 
 ## Fase 2 · Supabase + puente + servidor de pruebas
-- [ ] Verificar compatibilidad con Minecraft 26.3 (BlueMap CLI, Mineflayer, servicio de skins, mcstatus.io)
-- [ ] Esquema, RLS, Edge Function `ingest` (HMAC), cron
-- [ ] SenosBridge: ping, RCON, lector de logs (claves `death.*`), estadísticas, cola y reintentos
-- [ ] Servidor vanilla 26.3 de pruebas con bots
+- [x] Verificado: el servidor real responde por mcstatus.io (Java 26.3, protocolo 777)
+- [x] Verificado: 26.3 necesita Java 25 y guarda estadísticas en `world/players/stats`
+- [x] Verificado: Mineflayer llega hasta 26.1 (todavía no 26.3) → bots en 26.1, validación de formato en 26.3
+- [x] Esquema, RLS, vistas y funciones (`supabase/migrations`), probado en PostgreSQL local
+- [x] Edge Function `ingest` (HMAC-SHA256 + marca de tiempo, límites, validación) — escrita; núcleo probado en local
+- [x] SenosBridge: RCON, lector de logs, estadísticas, logros, cola con reintentos, latido, importación histórica
+- [x] Lector de logs probado con las 104 plantillas `death.*` de 26.3 y con intentos de fingir muertes por chat
+- [x] Prueba de extremo a extremo con 5 bots (29/29 comprobaciones, ~1 s de latencia media)
+- [x] Web caída a propósito → la cola reenvía todo al volver
+- [x] Importación histórica desde cero, repetible sin duplicados
+- [ ] Crear el proyecto de Supabase real y aplicar migraciones (PUNTO DE CONTROL 4: la organización ya tiene 2 proyectos activos)
+- [ ] Desplegar `ingest`, pasar los avisos de seguridad de Supabase y activar el cron
+- [ ] Lector por consola en vivo (Pterodactyl/Pelican) cuando se sepa qué panel es
+- [ ] Probar el acceso SFTP contra el panel real (escrito, sin probar: aquí no hay servidor SFTP)
+- [ ] Traducción al español de los títulos de los logros
+- [ ] Conectar la web a Supabase (sustituir los datos de demostración)
 
 ## Fase 3 · Frontend completo
 - [ ] Edición III (en directo, cementerio, ranking, misiones, crónica, reglas, último en pie)
