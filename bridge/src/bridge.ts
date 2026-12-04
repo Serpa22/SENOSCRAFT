@@ -230,7 +230,7 @@ async function pollPlayerFiles() {
     const dataDir = playerDataDir(dirs.stats, cfg.worldDir);
     for (const f of await files.list(dataDir)) {
       if (!f.name.endsWith(".dat")) continue;
-      const id = `data/${f.name}`;
+      const id = `data2/${f.name}`; // «data2»: obliga a releer una vez los archivos que ya vio una versión anterior (lugar de la muerte)
       if (state.data.fileMtimes[id] === f.mtimeMs) continue;
       const buf = await files.read(`${dataDir}/${f.name}`);
       const item = gamemodeItem(f.name.slice(0, -4).toLowerCase(), buf, new Date(f.mtimeMs || Date.now()));
