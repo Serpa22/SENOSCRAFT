@@ -110,6 +110,30 @@ function Viewer({ snap, zones, showZones, tiles }: { snap: Snap; zones: Zone[]; 
   const [picked, setPicked] = useState<string | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const images = useRef(new Map<string, HTMLImageElement>());
+  const [loaded, setLoaded] = useState(0);
+  // Con teselas se puede acercar hasta ver cada bloque enorme; sin ellas (demo, días antiguos) solo hasta donde da la imagen.
+  const maxK = tiles.length ? snap.bpp * 28 : snap.bpp * 10;
+
+  /** Imagen lista para pintar, o null mientras baja. Se guardan las últimas usadas y se sueltan las más viejas. */
+  const image = useCallback((src: string) => {
+    const m = images.current;
+    let im = m.get(src);
+    if (im) { m.delete(src); m.set(src, im); }
+    else {
+      im = new Image();
+      im.decoding = "async";
+      im.onload = () => setLoaded((n) => n + 1);
+      im.src = src;
+      m.set(src, im);
+      if (m.size > 90) {
+        const [key, old] = m.entries().next().value!;
+        old.onload = null; old.src = ""; m.delete(key);
+      }
+    }
+    return im.complete && im.naturalWidth ? im : null;
+  }, []);
 
   const fit = useCallback(() => {
     const el = box.current;
@@ -136,11 +160,11 @@ function Viewer({ snap, zones, showZones, tiles }: { snap: Snap; zones: Zone[]; 
     setView((v) => {
       if (!v) return v;
       const min = Math.min(el.clientWidth / snap.width, el.clientHeight / snap.height) * 0.8;
-      const k = Math.min(snap.bpp * 10, Math.max(min, v.k * factor)); // hasta 10 píxeles de pantalla por bloque
+      const k = Math.min(maxK, Math.max(min, v.k * factor));
       const px = cx ?? el.clientWidth / 2, py = cy ?? el.clientHeight / 2;
       return { k, x: px - ((px - v.x) / v.k) * k, y: py - ((py - v.y) / v.k) * k };
     });
-  }, [snap.width, snap.height, snap.bpp]);
+  }, [snap.width, snap.height, maxK]);
 
   // Con el puntero dentro del mapa, la rueda acerca y aleja y la página no se mueve (hace falta un oyente no pasivo).
   useEffect(() => {
@@ -192,19 +216,59 @@ function Viewer({ snap, zones, showZones, tiles }: { snap: Snap; zones: Zone[]; 
   const bar = useMemo(() => {
     if (!view) return null;
     const pxPerBlock = view.k / snap.bpp;
-    const blocks = [50, 100, 250, 500, 1000, 2500, 5000].find((b) => b * pxPerBlock >= 60) ?? 5000;
+    const blocks = [2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000].find((b) => b * pxPerBlock >= 60) ?? 5000;
     return { blocks, px: blocks * pxPerBlock };
   }, [view, snap.bpp]);
 
-  // Al acercar se cargan las teselas a tamaño real de lo que se está viendo (y un poco más alrededor).
+  // Teselas a tamaño real (1 píxel por bloque) de lo que se está viendo, primero las del centro.
   const pxPerBlock = view ? view.k / snap.bpp : 0;
   const shown = useMemo(() => {
-    if (!view || !size.w || pxPerBlock < 0.6) return [];
+    if (!view || !size.w || pxPerBlock < 0.3) return [];
     const x0 = snap.originX + (-view.x / view.k) * snap.bpp, x1 = snap.originX + ((size.w - view.x) / view.k) * snap.bpp;
     const z0 = snap.originZ + (-view.y / view.k) * snap.bpp, z1 = snap.originZ + ((size.h - view.y) / view.k) * snap.bpp;
-    const pad = REGION / 2;
-    return tiles.filter((t) => (t.rx + 1) * REGION > x0 - pad && t.rx * REGION < x1 + pad && (t.rz + 1) * REGION > z0 - pad && t.rz * REGION < z1 + pad).slice(0, 40);
+    const cx = (x0 + x1) / 2 / REGION - 0.5, cz = (z0 + z1) / 2 / REGION - 0.5;
+    return tiles
+      .filter((t) => (t.rx + 1) * REGION > x0 && t.rx * REGION < x1 && (t.rz + 1) * REGION > z0 && t.rz * REGION < z1)
+      .sort((p, q) => Math.hypot(p.rx - cx, p.rz - cz) - Math.hypot(q.rx - cx, q.rz - cz))
+      .slice(0, 60);
   }, [view, size, tiles, pxPerBlock, snap.originX, snap.originZ, snap.bpp]);
+
+  // Se pinta en un lienzo a la resolución real de la pantalla: así cada bloque sale con el borde limpio por mucho que se acerque.
+  useEffect(() => {
+    const cv = canvas.current;
+    if (!cv || !view || !size.w) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const W = Math.round(size.w * dpr), H = Math.round(size.h * dpr);
+    if (cv.width !== W) cv.width = W;
+    if (cv.height !== H) cv.height = H;
+    const g = cv.getContext("2d");
+    if (!g) return;
+    g.clearRect(0, 0, W, H);
+    const ox = view.x * dpr, oy = view.y * dpr, K = view.k * dpr, s = K / snap.bpp; // s: píxeles reales por bloque
+    g.imageSmoothingQuality = "high";
+    // Fondo: la vista general. Hace de relleno mientras bajan las teselas, como en cualquier mapa por satélite.
+    const base = image(snap.src);
+    if (base) {
+      g.imageSmoothingEnabled = tiles.length > 0 || K < 2;
+      g.drawImage(base, ox, oy, snap.width * K, snap.height * K);
+    }
+    g.imageSmoothingEnabled = s < 2; // al reducir se suaviza; al ampliar, píxel exacto
+    for (const t of shown) {
+      const im = image(t.src);
+      if (!im) continue;
+      const x0 = Math.round(ox + (t.rx * REGION - snap.originX) * s), x1 = Math.round(ox + ((t.rx + 1) * REGION - snap.originX) * s);
+      const y0 = Math.round(oy + (t.rz * REGION - snap.originZ) * s), y1 = Math.round(oy + ((t.rz + 1) * REGION - snap.originZ) * s);
+      g.drawImage(im, x0, y0, x1 - x0, y1 - y0);
+    }
+    // Muy de cerca, una rejilla fina separa los bloques
+    if (shown.length && s >= 14) {
+      g.fillStyle = `rgba(0,0,0,${Math.min(0.2, (s - 14) / 120 + 0.06)})`;
+      const line = Math.max(1, Math.round(dpr));
+      const bx = Math.floor(snap.originX - ox / s), bz = Math.floor(snap.originZ - oy / s);
+      for (let x = bx; ; x++) { const px = Math.round(ox + (x - snap.originX) * s); if (px > W) break; g.fillRect(px, 0, line, H); }
+      for (let z = bz; ; z++) { const py = Math.round(oy + (z - snap.originZ) * s); if (py > H) break; g.fillRect(0, py, W, line); }
+    }
+  }, [view, size, snap, tiles.length, shown, image, loaded]);
 
   const sel = showZones ? zones.find((z) => z.id === picked) : undefined;
 
@@ -218,38 +282,25 @@ function Viewer({ snap, zones, showZones, tiles }: { snap: Snap; zones: Zone[]; 
         className="chamfer relative h-[58vh] min-h-80 w-full cursor-grab touch-none select-none overflow-hidden border border-line bg-abismo outline-none focus-visible:border-accent active:cursor-grabbing"
       >
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(var(--line)_1px,transparent_1px),linear-gradient(90deg,var(--line)_1px,transparent_1px)] bg-[size:32px_32px] opacity-40" />
-        {view && (
-          <div className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: snap.width, height: snap.height, transform: `translate(${view.x}px,${view.y}px) scale(${view.k})` }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={snap.src} alt="" width={snap.width} height={snap.height} draggable={false} className={`block h-full w-full max-w-none ${view.k > 2 ? "[image-rendering:pixelated]" : ""}`} />
-            {shown.map((t) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={`${t.rx},${t.rz}`} src={t.src} alt="" draggable={false} loading="eager" decoding="async"
-                className={`absolute max-w-none ${pxPerBlock > 1.2 ? "[image-rendering:pixelated]" : ""}`}
-                style={{ left: (t.rx * REGION - snap.originX) / snap.bpp, top: (t.rz * REGION - snap.originZ) / snap.bpp, width: REGION / snap.bpp, height: REGION / snap.bpp }}
-              />
-            ))}
-            {showZones && zones.map((z) => {
-              const left = (z.x - snap.originX) / snap.bpp, top = (z.z - snap.originZ) / snap.bpp;
-              if (left < 0 || top < 0 || left > snap.width || top > snap.height) return null;
-              const open = picked === z.id;
-              return (
-                <div key={z.id} className="absolute" style={{ left, top, transform: `scale(${1 / view.k})`, zIndex: open ? 2 : 1 }}>
-                  <span aria-hidden="true" className={`pointer-events-none absolute -left-9 -top-9 h-[4.5rem] w-[4.5rem] rounded-full ${z.revived ? "bg-[radial-gradient(circle,rgba(226,59,255,.5),transparent_68%)]" : "bg-[radial-gradient(circle,rgba(255,45,66,.6),transparent_68%)]"}`} />
-                  <button
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={(e) => { e.stopPropagation(); setPicked(open ? null : z.id); }}
-                    aria-expanded={open} aria-label={`Zona donde cayó ${z.name}`}
-                    className="absolute -left-[22px] -top-[22px] grid h-11 w-11 place-items-center"
-                  >
-                    <span className={`block h-3.5 w-3.5 rotate-45 border-2 border-abismo ${z.revived ? "bg-accent" : "bg-sangre"}`} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+        {view && showZones && zones.map((z) => {
+          const left = view.x + ((z.x - snap.originX) / snap.bpp) * view.k, top = view.y + ((z.z - snap.originZ) / snap.bpp) * view.k;
+          if (left < -40 || top < -40 || left > size.w + 40 || top > size.h + 40) return null;
+          const open = picked === z.id;
+          return (
+            <div key={z.id} className="absolute" style={{ left, top, zIndex: open ? 2 : 1 }}>
+              <span aria-hidden="true" className={`pointer-events-none absolute -left-9 -top-9 h-[4.5rem] w-[4.5rem] rounded-full ${z.revived ? "bg-[radial-gradient(circle,rgba(226,59,255,.5),transparent_68%)]" : "bg-[radial-gradient(circle,rgba(255,45,66,.6),transparent_68%)]"}`} />
+              <button
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => { e.stopPropagation(); setPicked(open ? null : z.id); }}
+                aria-expanded={open} aria-label={`Zona donde cayó ${z.name}`}
+                className="absolute -left-[22px] -top-[22px] grid h-11 w-11 place-items-center"
+              >
+                <span className={`block h-3.5 w-3.5 rotate-45 border-2 border-abismo ${z.revived ? "bg-accent" : "bg-sangre"}`} />
+              </button>
+            </div>
+          );
+        })}
         {/* Norte y escala */}
         <div aria-hidden="true" className="pointer-events-none absolute left-3 top-3 grid h-10 w-10 place-items-center border border-line-hi bg-abismo/80 font-pixel text-sm font-bold text-hueso">N<span className="absolute -top-1 text-accent">▲</span></div>
         {sel && (
