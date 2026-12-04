@@ -24,7 +24,10 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-type Meta = { day: string; dimension: string; width: number; height: number; origin_x: number; origin_z: number; blocks_per_px: number };
+type Meta = {
+  kind: "overview" | "tile"; day: string; dimension: string; width: number; height: number;
+  origin_x: number; origin_z: number; blocks_per_px: number; rx: number; rz: number;
+};
 function parseMeta(raw: string | null): Meta | null {
   if (!raw || raw.length > 500) return null;
   try {
@@ -32,6 +35,13 @@ function parseMeta(raw: string | null): Meta | null {
     const int = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
     if (typeof m.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(m.day) || Number.isNaN(Date.parse(m.day))) return null;
     if (!DIMENSIONS.has(m.dimension)) return null;
+    m.kind = m.kind ?? "overview";
+    if (m.kind === "tile") {
+      // Tesela de una región: siempre 512×512
+      if (m.width !== 512 || m.height !== 512 || !int(m.rx, -60_000, 60_000) || !int(m.rz, -60_000, 60_000)) return null;
+      return m;
+    }
+    if (m.kind !== "overview") return null;
     if (!int(m.width, 1, 4096) || !int(m.height, 1, 4096) || !int(m.blocks_per_px, 1, 64)) return null;
     if (!int(m.origin_x, -30_000_000, 30_000_000) || !int(m.origin_z, -30_000_000, 30_000_000)) return null;
     return m;
@@ -41,6 +51,7 @@ function parseMeta(raw: string | null): Meta | null {
 }
 
 let last = 0;
+const tileHits: number[] = [];
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { ok: false, error: "método no permitido" });
   const secret = Deno.env.get("INGEST_SECRET") ?? "";
@@ -58,12 +69,19 @@ Deno.serve(async (req: Request) => {
   const expected = hex(await crypto.subtle.sign("HMAC", key, enc.encode(`${ts}.${digest}.${rawMeta}`)));
   if (!safeEqual(expected, signature.toLowerCase())) return json(401, { ok: false, error: "firma incorrecta" });
 
-  // Con la firma ya comprobada: como mucho una imagen cada 20 s.
-  if (Date.now() - last < 20_000) return json(429, { ok: false, error: "demasiadas peticiones" });
-  last = Date.now();
-
   const meta = parseMeta(rawMeta);
   if (!meta) return json(400, { ok: false, error: "metadatos inválidos" });
+  // Con la firma ya comprobada: como mucho una vista general cada 20 s y 600 teselas por minuto.
+  const now = Date.now();
+  if (meta.kind === "overview") {
+    if (now - last < 20_000) return json(429, { ok: false, error: "demasiadas peticiones" });
+    last = now;
+  } else {
+    while (tileHits.length && tileHits[0] < now - 60_000) tileHits.shift();
+    if (tileHits.length >= 600) return json(429, { ok: false, error: "demasiadas peticiones" });
+    tileHits.push(now);
+    if (body.length > 2_000_000) return json(413, { ok: false, error: "tesela demasiado grande" });
+  }
   // Tiene que ser un PNG de verdad y del tamaño que dice
   const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
   const view = new DataView(body.buffer);
@@ -74,10 +92,46 @@ Deno.serve(async (req: Request) => {
   const { data: edition } = await supabase.from("editions").select("id, slug").eq("status", "active").maybeSingle();
   if (!edition) return json(409, { ok: false, error: "no hay edición activa" });
 
+  const { data: delaySetting } = await supabase.from("settings").select("value").eq("key", "map_delay_days").maybeSingle();
+  const delayDays = Math.min(30, Math.max(0, Number(delaySetting?.value ?? 1) || 0));
+  const publishAt = new Date(Date.now() + delayDays * 86_400_000).toISOString();
+
+  if (meta.kind === "tile") {
+    const where = { edition_id: edition.id, dimension: meta.dimension, rx: meta.rx, rz: meta.rz };
+    const { data: old } = await supabase.from("map_tiles").select("id, day, path, publish_at").match(where).order("day", { ascending: false });
+    const same = old?.find((t) => t.day === meta.day);
+    // Las teselas de un día se publican a la vez que su vista general, si ya existe.
+    const { data: overview } = await supabase.from("map_snapshots").select("publish_at")
+      .eq("edition_id", edition.id).eq("day", meta.day).eq("dimension", meta.dimension).maybeSingle();
+    const tilePath = `${edition.slug}/tiles/${meta.dimension}/${meta.rx}.${meta.rz}-${meta.day}-${crypto.randomUUID().replaceAll("-", "")}.png`;
+    const upTile = await supabase.storage.from(BUCKET).upload(tilePath, body, { contentType: "image/png", cacheControl: "31536000" });
+    if (upTile.error) {
+      console.error("storage", upTile.error.message);
+      return json(500, { ok: false, error: "no se ha podido guardar la tesela" });
+    }
+    const { error: tileError } = await supabase.from("map_tiles")
+      .upsert({ ...where, day: meta.day, path: tilePath, publish_at: same?.publish_at ?? overview?.publish_at ?? publishAt }, { onConflict: "edition_id,dimension,rx,rz,day" });
+    if (tileError) {
+      console.error("map_tiles", tileError.message);
+      await supabase.storage.from(BUCKET).remove([tilePath]);
+      return json(500, { ok: false, error: "error de base de datos" });
+    }
+    // Limpieza: sobra la imagen que se acaba de sustituir y todo lo anterior a la última versión ya publicada.
+    const drop: { id: number; path: string }[] = [];
+    if (same) drop.push({ id: -1, path: same.path });
+    const others = (old ?? []).filter((t) => t.day !== meta.day);
+    const live = others.findIndex((t) => Date.parse(t.publish_at) <= Date.now());
+    if (live >= 0) drop.push(...others.slice(live + 1));
+    if (drop.length) {
+      await supabase.storage.from(BUCKET).remove(drop.map((t) => t.path));
+      const ids = drop.filter((t) => t.id > 0).map((t) => t.id);
+      if (ids.length) await supabase.from("map_tiles").delete().in("id", ids);
+    }
+    return json(200, { ok: true });
+  }
+
   const { data: prev } = await supabase.from("map_snapshots").select("id, image_path, publish_at")
     .eq("edition_id", edition.id).eq("day", meta.day).eq("dimension", meta.dimension).maybeSingle();
-  const { data: delay } = await supabase.from("settings").select("value").eq("key", "map_delay_days").maybeSingle();
-  const days = Math.min(30, Math.max(0, Number(delay?.value ?? 1) || 0));
 
   // Nombre imposible de adivinar: hasta que no se publica la fila, nadie conoce la dirección de la imagen.
   const path = `${edition.slug}/${meta.day}-${meta.dimension}-${crypto.randomUUID().replaceAll("-", "")}.png`;
@@ -90,7 +144,7 @@ Deno.serve(async (req: Request) => {
     edition_id: edition.id, day: meta.day, dimension: meta.dimension, image_path: path,
     width: meta.width, height: meta.height, origin_x: meta.origin_x, origin_z: meta.origin_z, blocks_per_px: meta.blocks_per_px,
     // Si ya había captura de ese día, se respeta su fecha de publicación.
-    publish_at: prev?.publish_at ?? new Date(Date.now() + days * 86_400_000).toISOString(),
+    publish_at: prev?.publish_at ?? publishAt,
   };
   const { error } = await supabase.from("map_snapshots").upsert(row, { onConflict: "edition_id,day,dimension" });
   if (error) {

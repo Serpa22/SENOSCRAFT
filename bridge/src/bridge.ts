@@ -254,7 +254,9 @@ let mapOff = !cfg.mapEnabled;
 async function dailyMap() {
   if (mapOff || new Date().getHours() < cfg.mapHour) return;
   const today = dateInTz(new Date(), tz);
-  if ((state.data as { mapDay?: string }).mapDay === today) return;
+  // La marca lleva la versión del pintado: tras una actualización que lo mejora, se rehace sin esperar a mañana.
+  const mark = async () => `${today}:v${(await import("../../map/src/render.ts").catch(() => ({ RENDER_VERSION: 0 }))).RENDER_VERSION}`;
+  if ((state.data as { mapDay?: string }).mapDay === await mark()) return;
   let mod: typeof import("../../map/src/daily.ts");
   try {
     mod = await import("../../map/src/daily.ts");
@@ -266,8 +268,8 @@ async function dailyMap() {
   try {
     const snap = await mod.renderDaily(files, { worldDir: cfg.worldDir, stateDir: cfg.stateDir, log });
     if (!snap) return;
-    await mod.uploadSnapshot(cfg.mapUrl, cfg.ingestSecret, snap, today);
-    (state.data as { mapDay?: string }).mapDay = today;
+    await mod.uploadSnapshot(cfg.mapUrl, cfg.ingestSecret, snap, today, "overworld", log);
+    (state.data as { mapDay?: string }).mapDay = await mark();
     state.save();
     log("info", `Mapa del ${today} subido (${snap.width}×${snap.height} px, ${snap.regions} regiones, ${snap.updated} actualizadas)`);
   } catch (e) {

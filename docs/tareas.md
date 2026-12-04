@@ -56,7 +56,9 @@
 - [x] Privacidad: publicación con retraso (`map_delay_days`), dirección de la imagen imposible de adivinar, zonas de caída en celdas de 128 bloques y también con retraso
 - [x] El lugar de cada muerte se lee del archivo del jugador (ya no hace falta preguntar por consola)
 - [x] Web: sección «Mapa» con visor (arrastrar, pellizcar, teclado), línea temporal por días y zonas de caída
-- [ ] Sin probar contra el servidor real: la descarga de regiones va por un puerto que este entorno no alcanza; se verá en el primer mapa que haga el ordenador del dueño
+- [x] Probado con el servidor real: el puente del dueño subió el primer mapa y los lugares de las muertes
+- [x] Mapa v2: color por bloque, tonos por bioma, relieve, agua con fondo y teselas a tamaño real al acercar (arreglado además el formato de paleta de 26.x, que dejaba medio mundo en gris)
+- [x] Visor: la rueda del ratón acerca el mapa sin mover la página
 - [ ] Pendiente: Nether y End, y mapa de calor cuando haya más caídas
 
 ## Fase 5 · Galería, panel de admin, archivo I y II

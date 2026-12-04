@@ -1,4 +1,4 @@
-// Codificador PNG mínimo de 8 bits con paleta (índice 0 transparente). Sin dependencias.
+// Codificador PNG mínimo (RGBA de 8 bits). Sin dependencias.
 import zlib from "node:zlib";
 
 const TABLE = (() => {
@@ -24,19 +24,29 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([head, data, tail]);
 }
 
-export function encodePng(width: number, height: number, pixels: Uint8Array, palette: Uint8Array): Buffer {
+/** `rgba`: ancho × alto × 4 bytes. Cada fila se guarda como diferencia con la de arriba (comprime mejor los mapas). */
+export function encodePng(width: number, height: number, rgba: Uint8Array): Buffer {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bits por píxel
-  ihdr[9] = 3; // color indexado
-  const raw = Buffer.alloc((width + 1) * height);
-  for (let y = 0; y < height; y++) raw.set(pixels.subarray(y * width, (y + 1) * width), y * (width + 1) + 1);
+  ihdr[8] = 8; // bits por canal
+  ihdr[9] = 6; // RGBA
+  const stride = width * 4;
+  const raw = Buffer.alloc((stride + 1) * height);
+  for (let y = 0; y < height; y++) {
+    const o = y * (stride + 1);
+    if (y === 0) {
+      raw[o] = 0;
+      raw.set(rgba.subarray(0, stride), o + 1);
+    } else {
+      raw[o] = 2; // filtro «Up»
+      const cur = y * stride, prev = cur - stride;
+      for (let i = 0; i < stride; i++) raw[o + 1 + i] = (rgba[cur + i] - rgba[prev + i]) & 0xff;
+    }
+  }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
-    chunk("PLTE", Buffer.from(palette)),
-    chunk("tRNS", Buffer.from([0])),
     chunk("IDAT", zlib.deflateSync(raw, { level: 9 })),
     chunk("IEND", Buffer.alloc(0)),
   ]);

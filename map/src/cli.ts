@@ -23,13 +23,13 @@ if (!snap) {
   log("error", "No he encontrado regiones del mundo que pintar.");
   process.exit(1);
 }
-log("info", `Mapa: ${snap.width}×${snap.height} px, ${snap.regions} regiones, ${snap.scale} bloques por píxel, ${Math.round(snap.png.length / 1024)} KB`);
+log("info", `Mapa: ${snap.width}×${snap.height} px, ${snap.regions} regiones, ${snap.scale} bloques por píxel, ${Math.round(snap.png.length / 1024)} KB, ${snap.tiles.length} teselas por subir`);
 if (out) {
   fs.writeFileSync(out, snap.png);
   log("info", `Guardado en ${out} (no se ha subido nada).`);
 } else {
   const tz = cfg.serverTz === "auto" ? "UTC" : cfg.serverTz;
-  await uploadSnapshot(cfg.mapUrl, cfg.ingestSecret, snap, dateInTz(new Date(), tz));
+  await uploadSnapshot(cfg.mapUrl, cfg.ingestSecret, snap, dateInTz(new Date(), tz), "overworld", log);
   log("info", "Mapa subido. La web lo publicará cuando pase el retraso configurado.");
 }
 await files.close();

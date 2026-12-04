@@ -8,7 +8,9 @@ import { SectionTitle } from "./Head";
 
 type Snap = { day: string; src: string; width: number; height: number; originX: number; originZ: number; bpp: number };
 type Zone = { id: string; name: string; at: number; x: number; z: number; revived: boolean };
+type Tile = { rx: number; rz: number; src: string };
 type View = { k: number; x: number; y: number };
+const REGION = 512;
 
 const flat = (u?: string) => (u ?? "").replaceAll("-", "").toLowerCase();
 
@@ -41,6 +43,7 @@ function useMapData() {
   const { mode, editionId, players } = useStore();
   const [snaps, setSnaps] = useState<Snap[] | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
+  const [tiles, setTiles] = useState<Tile[]>([]);
 
   useEffect(() => {
     if (mode !== "live") {
@@ -68,6 +71,14 @@ function useMapData() {
           originX: r.origin_x, originZ: r.origin_z, bpp: r.blocks_per_px,
         })));
       });
+    // Teselas a tamaño real: de cada región, la versión publicada más reciente.
+    db.from("map_tiles").select("rx, rz, day, path").eq("edition_id", editionId).eq("dimension", "overworld")
+      .order("day", { ascending: false }).limit(1000)
+      .then(({ data }) => {
+        if (off || !data) return;
+        const seen = new Set<string>();
+        setTiles(data.filter((t) => !seen.has(`${t.rx},${t.rz}`) && seen.add(`${t.rx},${t.rz}`)).map((t) => ({ rx: t.rx, rz: t.rz, src: base + t.path })));
+      });
     db.rpc("death_zones", { p_edition: editionId }).then(({ data }) => {
       if (off || !data) return;
       const names = new Map(players.map((p) => [flat(p.uuid), p.name]));
@@ -80,7 +91,7 @@ function useMapData() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, editionId, players.length]);
 
-  return { snaps, zones };
+  return { snaps, zones, tiles };
 }
 
 function Ctl({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
@@ -92,9 +103,10 @@ function Ctl({ label, onClick, children }: { label: string; onClick: () => void;
   );
 }
 
-function Viewer({ snap, zones, showZones }: { snap: Snap; zones: Zone[]; showZones: boolean }) {
+function Viewer({ snap, zones, showZones, tiles }: { snap: Snap; zones: Zone[]; showZones: boolean; tiles: Tile[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
   const [picked, setPicked] = useState<string | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(false);
@@ -103,11 +115,12 @@ function Viewer({ snap, zones, showZones }: { snap: Snap; zones: Zone[]; showZon
     const el = box.current;
     if (!el) return;
     const k = Math.min(el.clientWidth / snap.width, el.clientHeight / snap.height);
+    setSize({ w: el.clientWidth, h: el.clientHeight });
     setView({ k, x: (el.clientWidth - snap.width * k) / 2, y: (el.clientHeight - snap.height * k) / 2 });
   }, [snap.width, snap.height]);
 
   // Al cambiar de día se conserva el encuadre si el mapa mide lo mismo; si no, se vuelve a encajar.
-  const size = `${snap.width}x${snap.height}`;
+  const dims = `${snap.width}x${snap.height}`;
   useEffect(() => {
     fit();
     const el = box.current;
@@ -115,7 +128,7 @@ function Viewer({ snap, zones, showZones }: { snap: Snap; zones: Zone[]; showZon
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [size, fit]);
+  }, [dims, fit]);
 
   const zoomAt = useCallback((factor: number, cx?: number, cy?: number) => {
     const el = box.current;
@@ -123,19 +136,19 @@ function Viewer({ snap, zones, showZones }: { snap: Snap; zones: Zone[]; showZon
     setView((v) => {
       if (!v) return v;
       const min = Math.min(el.clientWidth / snap.width, el.clientHeight / snap.height) * 0.8;
-      const k = Math.min(24, Math.max(min, v.k * factor));
+      const k = Math.min(snap.bpp * 10, Math.max(min, v.k * factor)); // hasta 10 píxeles de pantalla por bloque
       const px = cx ?? el.clientWidth / 2, py = cy ?? el.clientHeight / 2;
       return { k, x: px - ((px - v.x) / v.k) * k, y: py - ((py - v.y) / v.k) * k };
     });
-  }, [snap.width, snap.height]);
+  }, [snap.width, snap.height, snap.bpp]);
 
-  // La rueda necesita un oyente no pasivo para poder frenar el desplazamiento de la página (solo con Ctrl o sobre el mapa enfocado).
+  // Con el puntero dentro del mapa, la rueda acerca y aleja y la página no se mueve (hace falta un oyente no pasivo).
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && document.activeElement !== el) return;
       e.preventDefault();
+      e.stopPropagation();
       const r = el.getBoundingClientRect();
       zoomAt(Math.exp(-e.deltaY * 0.0022), e.clientX - r.left, e.clientY - r.top);
     };
@@ -183,13 +196,23 @@ function Viewer({ snap, zones, showZones }: { snap: Snap; zones: Zone[]; showZon
     return { blocks, px: blocks * pxPerBlock };
   }, [view, snap.bpp]);
 
+  // Al acercar se cargan las teselas a tamaño real de lo que se está viendo (y un poco más alrededor).
+  const pxPerBlock = view ? view.k / snap.bpp : 0;
+  const shown = useMemo(() => {
+    if (!view || !size.w || pxPerBlock < 0.6) return [];
+    const x0 = snap.originX + (-view.x / view.k) * snap.bpp, x1 = snap.originX + ((size.w - view.x) / view.k) * snap.bpp;
+    const z0 = snap.originZ + (-view.y / view.k) * snap.bpp, z1 = snap.originZ + ((size.h - view.y) / view.k) * snap.bpp;
+    const pad = REGION / 2;
+    return tiles.filter((t) => (t.rx + 1) * REGION > x0 - pad && t.rx * REGION < x1 + pad && (t.rz + 1) * REGION > z0 - pad && t.rz * REGION < z1 + pad).slice(0, 40);
+  }, [view, size, tiles, pxPerBlock, snap.originX, snap.originZ, snap.bpp]);
+
   const sel = showZones ? zones.find((z) => z.id === picked) : undefined;
 
   return (
     <div className="relative">
       <div
-        ref={box} tabIndex={0} role="application"
-        aria-label="Mapa del mundo visto desde arriba. Arrastra para moverte; teclas de flecha para desplazarte, más y menos para acercar o alejar, cero para encajar."
+        ref={box} tabIndex={0} role="application" data-lenis-prevent
+        aria-label="Mapa del mundo visto desde arriba. Arrastra para moverte y usa la rueda para acercar; teclas de flecha para desplazarte, más y menos para acercar o alejar, cero para encajar."
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey}
         onClick={() => { if (!moved.current) setPicked(null); }}
         className="chamfer relative h-[58vh] min-h-80 w-full cursor-grab touch-none select-none overflow-hidden border border-line bg-abismo outline-none focus-visible:border-accent active:cursor-grabbing"
@@ -198,7 +221,15 @@ function Viewer({ snap, zones, showZones }: { snap: Snap; zones: Zone[]; showZon
         {view && (
           <div className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: snap.width, height: snap.height, transform: `translate(${view.x}px,${view.y}px) scale(${view.k})` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={snap.src} alt="" width={snap.width} height={snap.height} draggable={false} className="block h-full w-full max-w-none [image-rendering:pixelated]" />
+            <img src={snap.src} alt="" width={snap.width} height={snap.height} draggable={false} className={`block h-full w-full max-w-none ${view.k > 2 ? "[image-rendering:pixelated]" : ""}`} />
+            {shown.map((t) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={`${t.rx},${t.rz}`} src={t.src} alt="" draggable={false} loading="eager" decoding="async"
+                className={`absolute max-w-none ${pxPerBlock > 1.2 ? "[image-rendering:pixelated]" : ""}`}
+                style={{ left: (t.rx * REGION - snap.originX) / snap.bpp, top: (t.rz * REGION - snap.originZ) / snap.bpp, width: REGION / snap.bpp, height: REGION / snap.bpp }}
+              />
+            ))}
             {showZones && zones.map((z) => {
               const left = (z.x - snap.originX) / snap.bpp, top = (z.z - snap.originZ) / snap.bpp;
               if (left < 0 || top < 0 || left > snap.width || top > snap.height) return null;
@@ -247,7 +278,7 @@ function Viewer({ snap, zones, showZones }: { snap: Snap; zones: Zone[]; showZon
 
 export function MapSection() {
   const { mode, editionStart } = useStore();
-  const { snaps, zones } = useMapData();
+  const { snaps, zones, tiles } = useMapData();
   const [index, setIndex] = useState<number | null>(null);
   const [showZones, setShowZones] = useState(true);
   const live = mode === "live";
@@ -279,7 +310,7 @@ export function MapSection() {
           </div>
         ) : (
           <div className="mt-10">
-            <Viewer snap={snap} zones={visible} showZones={showZones} />
+            <Viewer snap={snap} zones={visible} showZones={showZones} tiles={i === snaps.length - 1 ? tiles : []} />
             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
               {snaps.length > 1 && (
                 <div className="flex min-w-0 flex-1 basis-72 items-center gap-3">
@@ -304,7 +335,7 @@ export function MapSection() {
             </div>
             <p className="mt-3 text-sm text-text-3">
               Las zonas de caída son aproximadas (celdas de 128 bloques) y aparecen cuando ha pasado un día.
-              <span className="hidden sm:inline"> Para acercar con la rueda, pulsa antes sobre el mapa o mantén Ctrl.</span>
+              <span className="hidden sm:inline"> Acerca con la rueda del ratón: verás el mundo bloque a bloque.</span>
             </p>
           </div>
         )}
