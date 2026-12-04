@@ -6,7 +6,7 @@ import { LivePill } from "../Hero";
 import { useStore } from "../store";
 
 const SECTIONS = [
-  ["en-directo", "En directo"], ["los-12", "Los 12"], ["cementerio", "Cementerio"], ["ranking", "Ranking"],
+  ["en-directo", "En directo"], ["los-12", "Los 12"], ["cementerio", "Cementerio"], ["mapa", "Mapa"], ["ranking", "Ranking"],
   ["misiones", "Misiones"], ["cronica", "Crónica"], ["reglas", "Reglas"],
 ] as const;
 

@@ -39,6 +39,11 @@ export async function startMockPanel(opts: { key: string; server: string; tzOffs
       req.on("end", () => { ingested.push(...JSON.parse(body).batch ?? JSON.parse(body)); json(200, { ok: true }); });
       return;
     }
+    if (u.pathname === "/download/file" && u.searchParams.get("token") === "t") {
+      const f = files.get(u.searchParams.get("file")!);
+      if (!f) return json(404, {});
+      res.writeHead(200, { "content-type": "application/octet-stream" }); res.end(f); return;
+    }
     if (req.headers.authorization !== `Bearer ${opts.key}`) return json(401, { errors: [] });
     const base = `/api/client/servers/${opts.server}`;
     if (u.pathname === `${base}/websocket`) return json(200, { data: { token: "tok", socket: url.replace("http", "ws") + "/ws" } });
@@ -51,7 +56,12 @@ export async function startMockPanel(opts: { key: string; server: string; tzOffs
     if (u.pathname === `${base}/files/contents`) {
       const f = files.get(u.searchParams.get("file")!);
       if (!f) return json(404, {});
+      // Como el panel real: el editor no abre archivos grandes
+      if (f.length > 200_000) return json(400, { errors: [{ code: "FileSizeTooLargeException" }] });
       res.writeHead(200, { "content-type": "text/plain" }); res.end(f); return;
+    }
+    if (u.pathname === `${base}/files/download`) {
+      return json(200, { attributes: { url: `${url}/download/file?token=t&file=${encodeURIComponent(u.searchParams.get("file")!)}` } });
     }
     json(404, {});
   });

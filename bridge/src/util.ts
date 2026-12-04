@@ -27,6 +27,10 @@ export function readConfig() {
   return {
     ingestUrl: req("INGEST_URL"),
     ingestSecret: req("INGEST_SECRET"),
+    // Mapa diario: se sube a la función `map`, hermana de `ingest`
+    mapUrl: e.MAP_URL ?? req("INGEST_URL").replace(/\/ingest\/?$/, "/map"),
+    mapEnabled: (e.MAP_ENABLED ?? "1") !== "0",
+    mapHour: Number(e.MAP_HOUR ?? 5),
     stateDir: e.STATE_DIR ?? "./state",
     serverTz: e.SERVER_TZ ?? "Europe/Madrid",
     editionStart: e.EDITION_START ?? "2026-12-01T00:00:00+01:00",

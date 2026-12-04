@@ -51,7 +51,13 @@
 - [ ] Pendiente (Fase 6): primera carga con datos reales ya en el HTML (ahora se ve un instante la demostración)
 
 ## Fase 4 · Mapa diario
-- [ ] Copia limpia, render BlueMap CLI, imagen cenital, línea temporal, privacidad
+- [x] Renderizador propio en `/map` (sin Java ni texturas del juego; en vez de BlueMap, que exige Java y los recursos del juego): lee las regiones en solo lectura y pinta la imagen cenital. Probado con mundos 26.1 y 26.3 generados en local
+- [x] El puente lo lanza una vez al día: baja solo las regiones cambiadas y sube la imagen firmada a la función `map`
+- [x] Privacidad: publicación con retraso (`map_delay_days`), dirección de la imagen imposible de adivinar, zonas de caída en celdas de 128 bloques y también con retraso
+- [x] El lugar de cada muerte se lee del archivo del jugador (ya no hace falta preguntar por consola)
+- [x] Web: sección «Mapa» con visor (arrastrar, pellizcar, teclado), línea temporal por días y zonas de caída
+- [ ] Sin probar contra el servidor real: la descarga de regiones va por un puerto que este entorno no alcanza; se verá en el primer mapa que haga el ordenador del dueño
+- [ ] Pendiente: Nether y End, y mapa de calor cuando haya más caídas
 
 ## Fase 5 · Galería, panel de admin, archivo I y II
 ## Fase 6 · QA completo (Lighthouse, accesibilidad, Playwright)

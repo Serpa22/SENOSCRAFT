@@ -70,8 +70,18 @@ export class PteroFiles implements FileAccess {
     return hit ? { size: hit.size, mtimeMs: hit.mtimeMs } : null;
   }
   /** Contenido tal cual, byte a byte (vale también para los .log.gz). */
-  read(p: string) {
-    return this.api.raw(`/files/contents?file=${encodeURIComponent(this.abs(p))}`);
+  async read(p: string) {
+    const q = `?file=${encodeURIComponent(this.abs(p))}`;
+    try {
+      return await this.api.raw(`/files/contents${q}`);
+    } catch (e) {
+      // Los archivos grandes (regiones del mundo) no salen por el editor del panel: se piden por descarga firmada.
+      if (!/panel 400/.test(String(e))) throw e;
+      const res = await this.api.get(`/files/download${q}`);
+      const dl = await fetch(String(res.attributes.url), { signal: AbortSignal.timeout(300000) });
+      if (!dl.ok) throw new Error(`descarga ${dl.status}`);
+      return Buffer.from(await dl.arrayBuffer());
+    }
   }
   /** La API no permite leer a trozos: se baja entero y se recorta. Por eso en este modo el log se repasa con calma. */
   async readFrom(p: string, offset: number) {

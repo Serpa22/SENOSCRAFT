@@ -5,7 +5,7 @@ import { LogReader } from "./events.ts";
 import { LocalFiles, SftpFiles, type FileAccess } from "./files.ts";
 import { PteroApi, PteroConsole, PteroFiles } from "./ptero.ts";
 import { parseDeathLocation, parseDimension, parseList, Rcon } from "./rcon.ts";
-import { advancementsItem, detectPlayerDirs, gamemodeItem, playerDataDir, readRoster, statsItem } from "./server-data.ts";
+import { advancementsItem, detectPlayerDirs, deathLocationItem, gamemodeItem, playerDataDir, readRoster, statsItem } from "./server-data.ts";
 import { dateInTz, loadEnv, log, Outbox, readConfig, State, type Item } from "./util.ts";
 
 loadEnv();
@@ -232,9 +232,12 @@ async function pollPlayerFiles() {
       if (!f.name.endsWith(".dat")) continue;
       const id = `data/${f.name}`;
       if (state.data.fileMtimes[id] === f.mtimeMs) continue;
-      const item = gamemodeItem(f.name.slice(0, -4).toLowerCase(), await files.read(`${dataDir}/${f.name}`), new Date(f.mtimeMs || Date.now()));
+      const buf = await files.read(`${dataDir}/${f.name}`);
+      const item = gamemodeItem(f.name.slice(0, -4).toLowerCase(), buf, new Date(f.mtimeMs || Date.now()));
       if (!item) continue;
       outbox.push(item);
+      const where = deathLocationItem(f.name.slice(0, -4).toLowerCase(), buf, new Date(f.mtimeMs || Date.now()));
+      if (where) outbox.push(where);
       state.data.fileMtimes[id] = f.mtimeMs;
     }
     state.save();
@@ -244,6 +247,34 @@ async function pollPlayerFiles() {
 }
 
 // ───────── Arranque ─────────
+// ───────── Mapa diario ─────────
+// Una vez al día (a partir de MAP_HOUR, hora de este ordenador) baja las regiones que han cambiado, pinta la
+// imagen cenital y la sube. La web la publica con retraso. Si el ordenador estaba apagado, lo hace al arrancar.
+let mapOff = !cfg.mapEnabled;
+async function dailyMap() {
+  if (mapOff || new Date().getHours() < cfg.mapHour) return;
+  const today = dateInTz(new Date(), tz);
+  if ((state.data as { mapDay?: string }).mapDay === today) return;
+  let mod: typeof import("../../map/src/daily.ts");
+  try {
+    mod = await import("../../map/src/daily.ts");
+  } catch {
+    mapOff = true;
+    log("warn", "Mapa diario desactivado: no encuentro la carpeta `map` junto a `bridge`.");
+    return;
+  }
+  try {
+    const snap = await mod.renderDaily(files, { worldDir: cfg.worldDir, stateDir: cfg.stateDir, log });
+    if (!snap) return;
+    await mod.uploadSnapshot(cfg.mapUrl, cfg.ingestSecret, snap, today);
+    (state.data as { mapDay?: string }).mapDay = today;
+    state.save();
+    log("info", `Mapa del ${today} subido (${snap.width}×${snap.height} px, ${snap.regions} regiones, ${snap.updated} actualizadas)`);
+  } catch (e) {
+    log("warn", `Mapa: ${e instanceof Error ? e.message : e}. Lo reintento en un rato.`);
+  }
+}
+
 function every(ms: number, fn: () => Promise<void>) {
   let running = false;
   const tick = async () => {
@@ -265,6 +296,7 @@ const timers = [
   every(cfg.statsPollMs, pollPlayerFiles),
   every(5 * 60000, syncRoster),
   every(60000, ping),
+  every(20 * 60000, dailyMap),
   every(5000, () => outbox.flush()),
 ];
 

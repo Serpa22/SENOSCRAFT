@@ -97,6 +97,34 @@ export function playerDataDir(statsDir: string, world: string): string {
 const GAMEMODE_TAG = Buffer.concat([Buffer.from([0x03, 0x00, 0x0e]), Buffer.from("playerGameType")]);
 const HEALTH_TAG = Buffer.concat([Buffer.from([0x05, 0x00, 0x06]), Buffer.from("Health")]);
 
+const LASTDEATH_TAG = Buffer.concat([Buffer.from([0x0a, 0x00, 0x11]), Buffer.from("LastDeathLocation")]);
+const POS_TAG = Buffer.concat([Buffer.from([0x0b, 0x00, 0x03]), Buffer.from("pos"), Buffer.from([0, 0, 0, 3])]);
+const DIM_TAG = Buffer.concat([Buffer.from([0x08, 0x00, 0x09]), Buffer.from("dimension")]);
+
+/**
+ * Lugar de la última muerte, tal como lo guarda el juego en el archivo del jugador. Así no hace falta preguntar
+ * nada por consola. Solo lo ven los admins; la web pública enseña una zona aproximada y con retraso.
+ * (La posición actual del jugador también está en ese archivo: no se lee nunca.)
+ */
+export function deathLocationItem(uuid: string, gz: Buffer, at: Date): Item | null {
+  let nbt: Buffer;
+  try {
+    nbt = zlib.gunzipSync(gz);
+  } catch {
+    return null;
+  }
+  const i = nbt.indexOf(LASTDEATH_TAG);
+  if (i < 0) return null;
+  const scope = nbt.subarray(i, i + 200);
+  const p = scope.indexOf(POS_TAG), d = scope.indexOf(DIM_TAG);
+  if (p < 0 || d < 0 || p + POS_TAG.length + 12 > scope.length) return null;
+  const len = scope.readUInt16BE(d + DIM_TAG.length);
+  const dimension = scope.toString("utf8", d + DIM_TAG.length + 2, d + DIM_TAG.length + 2 + len).replace(/^minecraft:/, "");
+  if (!/^[a-z0-9_:./-]{1,64}$/.test(dimension)) return null;
+  const o = p + POS_TAG.length;
+  return { type: "death_location", uuid, at: at.toISOString(), dimension, x: scope.readInt32BE(o), y: scope.readInt32BE(o + 4), z: scope.readInt32BE(o + 8) };
+}
+
 /**
  * Modo de juego guardado del jugador (0 supervivencia, 3 espectador…). En SENOSDEATH III quien muere pasa a
  * espectador y quien es revivido vuelve a supervivencia: es la forma fiable de saber quién sigue en la partida.

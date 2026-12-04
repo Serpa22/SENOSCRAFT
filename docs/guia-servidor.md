@@ -85,6 +85,17 @@ arrancar, el puente repasa el registro desde donde lo dejó. Para que arranque s
 tareas → Crear tarea básica → Al iniciar sesión → Iniciar un programa**, programa `cmd`, argumentos
 `/c npm start`, «Iniciar en» la carpeta `bridge`.
 
+## El mapa diario
+
+Con el puente encendido no hay que hacer nada más. Una vez al día (a partir de las 5 de la mañana, o al arrancar
+si ese día aún no se hizo) baja las partes del mundo que han cambiado, pinta la vista desde arriba y la sube. La
+web la enseña **un día después**.
+
+- La primera vez baja todo el mundo explorado (más de 1 GB): puede tardar un buen rato. Después son unos minutos.
+- Solo lee. No toca el mundo ni carga el servidor más que una descarga de archivos normal.
+- Para verlo antes en tu ordenador sin subir nada: en la carpeta `map`, `npm run render -- --out mapa.png`.
+- Para apagarlo: `MAP_ENABLED=0` en el `.env` del puente.
+
 ## Cosas que conviene saber
 
 - **Minecraft 26.3 guarda las estadísticas en `world/players/stats`** (antes era `world/stats`) y los logros en

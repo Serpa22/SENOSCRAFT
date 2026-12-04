@@ -1,0 +1,13 @@
+{
+  "name": "senos-map",
+  "private": true,
+  "type": "module",
+  "description": "Mapa cenital diario de SENOS: lee las regiones del mundo (solo lectura) y pinta una imagen propia, sin texturas del juego.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "render": "node src/cli.ts",
+    "test": "node --test test/*.test.ts"
+  }
+}

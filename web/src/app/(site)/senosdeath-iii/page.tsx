@@ -5,6 +5,7 @@ import { Los12 } from "@/components/Los12";
 import { Chronicle } from "@/components/edition/Chronicle";
 import { Graveyard } from "@/components/edition/Graveyard";
 import { EditionHead, SectionNav } from "@/components/edition/Head";
+import { MapSection } from "@/components/edition/MapSection";
 import { LiveNow } from "@/components/edition/LiveNow";
 import { Missions } from "@/components/edition/Missions";
 import { Ranking } from "@/components/edition/Ranking";
@@ -27,6 +28,7 @@ export default function EditionPage() {
       <KillFeed />
       <Los12 />
       <Graveyard />
+      <MapSection />
       <Ranking />
       <Missions />
       <Chronicle />

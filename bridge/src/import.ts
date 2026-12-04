@@ -7,7 +7,7 @@ import zlib from "node:zlib";
 import { LogReader } from "./events.ts";
 import { LocalFiles, SftpFiles, type FileAccess } from "./files.ts";
 import { PteroApi, PteroFiles } from "./ptero.ts";
-import { advancementsItem, detectPlayerDirs, gamemodeItem, playerDataDir, readRoster, readServerProperty, statsItem } from "./server-data.ts";
+import { advancementsItem, detectPlayerDirs, deathLocationItem, gamemodeItem, playerDataDir, readRoster, readServerProperty, statsItem } from "./server-data.ts";
 import { dateInTz, loadEnv, log, Outbox, readConfig, State, type Item } from "./util.ts";
 
 loadEnv();
@@ -91,7 +91,11 @@ for (const [dir, kind] of [[dirs.stats, "stats"], [dirs.advancements, "advanceme
 const dataDir = playerDataDir(dirs.stats, cfg.worldDir);
 for (const f of await files.list(dataDir)) {
   if (!f.name.endsWith(".dat")) continue;
-  const it = gamemodeItem(f.name.slice(0, -4).toLowerCase(), await files.read(`${dataDir}/${f.name}`), new Date(f.mtimeMs));
+  const buf = await files.read(`${dataDir}/${f.name}`);
+  const it = gamemodeItem(f.name.slice(0, -4).toLowerCase(), buf, new Date(f.mtimeMs));
+  // El lugar de la muerte va antes que el modo de juego: así queda unido a la muerte aunque luego lo revivieran.
+  const where = deathLocationItem(f.name.slice(0, -4).toLowerCase(), buf, new Date(f.mtimeMs));
+  if (where) { items.push(where); counts.death_location = (counts.death_location ?? 0) + 1; }
   if (it) { items.push(it); counts.gamemode = (counts.gamemode ?? 0) + 1; }
 }
 

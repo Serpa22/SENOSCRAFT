@@ -18,7 +18,8 @@ export default function Page() {
         <ul>
           <li><strong>El chat del juego.</strong> El programa que lee el servidor descarta esas líneas sin almacenarlas.</li>
           <li>Direcciones IP de los jugadores, nombres reales o correos.</li>
-          <li><strong>Posiciones en directo.</strong> La web no dice dónde está nadie. El lugar de una muerte solo se indica como zona aproximada o con retraso.</li>
+          <li><strong>Posiciones en directo.</strong> La web no dice dónde está nadie. El lugar de una muerte solo se indica como zona aproximada y con un día de retraso.</li>
+          <li><strong>El mapa al momento.</strong> La imagen del mundo es una captura diaria que se publica un día después y solo tiene terreno y construcciones.</li>
         </ul>
         <h2>Si no quieres aparecer</h2>
         <p>
