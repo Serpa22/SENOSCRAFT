@@ -1,9 +1,11 @@
 "use client";
 
+import { usePublicSettings } from "./SiteBanner";
 import { useStore } from "./store";
 
 export function ServerStatus() {
   const { mode, serverLinked, online, alive, total } = useStore();
+  const { server_address: address } = usePublicSettings();
   const rows = [
     ["Estado", mode === "demo" ? "Demostración" : serverLinked ? "En línea" : "Sin señal", mode === "live" && serverLinked ? "text-vivo" : "text-antorcha"],
     ["Conectados ahora", serverLinked ? String(online) : "—", "text-hueso"],
@@ -11,6 +13,8 @@ export function ServerStatus() {
     ["Versión", "Java 26.3", "text-hueso"],
     ["Tipo", "Vanilla, sin mods", "text-hueso"],
     ["Acceso", "Lista blanca", "text-hueso"],
+    // La dirección solo aparece si los admins han decidido enseñarla (ajuste del panel).
+    ...(typeof address === "string" && address ? [["Dirección", address, "text-hueso break-all font-mono !text-base"]] : []),
   ];
   return (
     <dl className="grid grid-cols-2 gap-px bg-line sm:grid-cols-3" aria-live="polite">

@@ -3,6 +3,7 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { KillFeed } from "@/components/KillFeed";
 import { Los12 } from "@/components/Los12";
 import { Chronicle } from "@/components/edition/Chronicle";
+import { GallerySection } from "@/components/edition/GallerySection";
 import { Graveyard } from "@/components/edition/Graveyard";
 import { EditionHead, SectionNav } from "@/components/edition/Head";
 import { MapSection } from "@/components/edition/MapSection";
@@ -32,6 +33,7 @@ export default function EditionPage() {
       <Ranking />
       <Missions />
       <Chronicle />
+      <GallerySection />
       <Rules />
     </main>
   );

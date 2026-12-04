@@ -22,8 +22,8 @@ export default function ServerPage() {
           <div className="prose-senos">
             <h2 className="!mt-0">Las ediciones</h2>
             <p>
-              <strong>SENOSCRAFT I</strong> y <strong>SENOSCRAFT II</strong> fueron las dos primeras. Su archivo está sellado y se irá
-              abriendo poco a poco.
+              <Link href="/senoscraft-i">SENOSCRAFT I</Link> y <Link href="/senoscraft-ii">SENOSCRAFT II</Link> fueron las dos primeras.
+              Su archivo está sellado y se irá abriendo poco a poco.
             </p>
             <p>
               <strong>SENOSDEATH III</strong> es la edición en curso, desde el 1 de diciembre de 2026: muerte permanente. Quien muere,

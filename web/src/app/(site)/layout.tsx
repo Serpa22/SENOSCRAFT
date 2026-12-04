@@ -1,5 +1,6 @@
 import { Effects } from "@/components/Effects";
 import { Nav } from "@/components/Nav";
+import { SiteBanner } from "@/components/SiteBanner";
 import { EliminationOverlay, Footer } from "@/components/Sections";
 import { StoreProvider } from "@/components/store";
 
@@ -11,6 +12,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
         Saltar al contenido
       </a>
       <Nav />
+      <SiteBanner />
       <div id="contenido">{children}</div>
       <Footer />
       <EliminationOverlay />

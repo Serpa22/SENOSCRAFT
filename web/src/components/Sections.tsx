@@ -155,7 +155,7 @@ export function Editions() {
                 <h3 className="h-display mt-2 text-[clamp(1.6rem,6vw,3.25rem)]">{e.name}</h3>
                 <p className="mt-2 max-w-[36ch] text-text-2">{e.tag}</p>
                 {e.sealed ? (
-                  <p className="mt-5 font-mono text-sm text-text-3">ARCHIVO SELLADO · PRÓXIMAMENTE</p>
+                  <Link href={`/senoscraft-${e.era}`} className="btn mt-5">Abrir el archivo</Link>
                 ) : (
                   <Link href="/senosdeath-iii" className="btn btn-primary mt-5" data-magnetic>Entrar en la edición</Link>
                 )}

@@ -7,7 +7,7 @@ import { useStore } from "../store";
 
 const SECTIONS = [
   ["en-directo", "En directo"], ["los-12", "Los 12"], ["cementerio", "Cementerio"], ["mapa", "Mapa"], ["ranking", "Ranking"],
-  ["misiones", "Misiones"], ["cronica", "Crónica"], ["reglas", "Reglas"],
+  ["misiones", "Misiones"], ["cronica", "Crónica"], ["galeria", "Galería"], ["reglas", "Reglas"],
 ] as const;
 
 export function EditionHead() {

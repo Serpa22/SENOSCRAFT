@@ -59,9 +59,18 @@
 - [x] Probado con el servidor real: el puente del dueño subió el primer mapa y los lugares de las muertes
 - [x] Mapa v2: color por bloque, tonos por bioma, relieve, agua con fondo y teselas a tamaño real al acercar (arreglado además el formato de paleta de 26.x, que dejaba medio mundo en gris)
 - [x] Visor: la rueda del ratón acerca el mapa sin mover la página
+- [x] Visor en lienzo (canvas): nítido a cualquier zoom, hasta 28 px por bloque
 - [ ] Pendiente: Nether y End, y mapa de calor cuando haya más caídas
 
 ## Fase 5 · Galería, panel de admin, archivo I y II
+- [x] Galería pública por edición: fotos a pantalla completa, filtros por tipo y enlaces a vídeos sin incrustar
+- [x] Páginas de archivo `/senoscraft-i` y `/senoscraft-ii` (y de cualquier edición futura): sellado, historia, clasificación final, galería, cuenta atrás
+- [x] Panel `/admin` con enlace al correo: estado del puente, jugadores, misiones, galería, ediciones y ajustes (`docs/guia-admin.md`)
+- [x] Asistente de nueva edición y relevo de edición activa
+- [x] Ajustes conectados a la web: aviso general y dirección del servidor (oculta por defecto)
+- [x] Base de datos: almacén de fotos, funciones de admin en esquema privado, cuentas solo para la lista de admins; asesor de seguridad sin avisos propios
+- [ ] Del dueño: poner la dirección de la web en Supabase (guía del panel, apartado 1) y probar la entrada con el enlace
+- [ ] Probado con datos simulados; falta la prueba real de subida de fotos con la sesión del dueño
 ## Fase 6 · QA completo (Lighthouse, accesibilidad, Playwright)
 ## Fase 7 · Servidor real (RCON, importación, despliegue) — puntos de control 2, 3, 4 y 5
 ## Final · Informe y propuesta opcional de Fabric
