@@ -72,5 +72,11 @@
 - [ ] Del dueño: poner la dirección de la web en Supabase (guía del panel, apartado 1) y probar la entrada con el enlace
 - [ ] Probado con datos simulados; falta la prueba real de subida de fotos con la sesión del dueño
 ## Fase 6 · QA completo (Lighthouse, accesibilidad, Playwright)
+- [x] Primera carga con datos reales ya en el HTML (foto del estado, renovada cada 30 s; el navegador la pone al día al instante)
+- [x] Lighthouse en local (móvil simulado): accesibilidad 96–100, SEO 100, buenas prácticas 96 (el único fallo es del entorno de pruebas)
+- [x] Corregido: contraste del feed, salto de maquetación de la portada al cargar las fuentes (CLS 0,14 → 0), «Día 3» fijo en la portada
+- [x] Pruebas en navegador (390 px y 1440 px) de archivo, galería, visor de fotos y las seis pestañas del panel: sin errores ni desbordes
+- [ ] Rendimiento de la portada en móviles flojos: el 3D ya se salta en equipos modestos; medirlo en un móvil real
+- [ ] Pruebas automáticas guardadas en el repositorio (ahora son guiones sueltos de la sesión)
 ## Fase 7 · Servidor real (RCON, importación, despliegue) — puntos de control 2, 3, 4 y 5
 ## Final · Informe y propuesta opcional de Fabric

@@ -1,5 +1,6 @@
 "use client";
 
+import { editionDay } from "@/lib/hooks";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -37,6 +38,7 @@ export function LivePill() {
 export function Hero() {
   const title = useRef<HTMLHeadingElement>(null);
   const [with3D, setWith3D] = useState(false);
+  const { now, editionStart } = useStore();
 
   useEffect(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -70,12 +72,12 @@ export function Hero() {
 
       <div className="container-x grid flex-1 items-center gap-6 pb-20 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
         <div className="order-2 lg:order-1">
-          <p data-hero-fade className="hud hud-accent mb-4">Edición III · Muerte permanente · Día 3</p>
+          <p data-hero-fade className="hud hud-accent mb-4">Edición III · Muerte permanente{now ? ` · Día ${editionDay(now, editionStart)}` : ""}</p>
           <h1
             ref={title}
             className="h-display glitch text-[clamp(1.9rem,9.8vw,4.25rem)] [perspective:600px] lg:text-[clamp(2.75rem,4.5vw,4.75rem)]"
           >
-            Senosdeath <span className="text-accent lg:block">III</span>
+            Senosdeath <span className="block text-accent">III</span>
           </h1>
           <p data-hero-fade className="mt-5 max-w-[34ch] text-lg leading-relaxed text-text-2 sm:text-xl">
             Doce entran. <strong className="font-semibold text-hueso">Uno queda.</strong> Una vida por cabeza, cero

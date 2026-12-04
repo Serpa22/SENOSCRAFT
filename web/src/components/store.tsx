@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   AMBIENT_EVENTS, DEMO_DEATH_CAUSES, EDITION_START, FeedEvent, PLAYERS, Player, SEED_EVENTS,
 } from "@/lib/demo";
-import { STALE_MS, fetchSnapshot } from "@/lib/live";
+import { STALE_MS, type Snapshot, fetchSnapshot } from "@/lib/live";
 import { supabase } from "@/lib/supabase";
 
 type Store = {
@@ -38,13 +38,20 @@ export function useStore(): Store {
   return s;
 }
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setMode] = useState<"demo" | "live">("demo");
-  const [players, setPlayers] = useState<Player[]>(PLAYERS);
-  const [events, setEvents] = useState<FeedEvent[]>([]);
+/** `initial`: lo último que se sabía al generar la página; así el HTML ya llega con datos reales y no con la demostración. */
+export function StoreProvider({ children, initial = null }: { children: React.ReactNode; initial?: Snapshot | null }) {
+  const seed = initial && initial.players.length > 0 ? initial : null;
+  const [mode, setMode] = useState<"demo" | "live">(seed ? "live" : "demo");
+  const [players, setPlayers] = useState<Player[]>(seed?.players ?? PLAYERS);
+  const [events, setEvents] = useState<FeedEvent[]>(seed?.events ?? []);
   const [elimination, setElimination] = useState<Player | null>(null);
   const [now, setNow] = useState<number | null>(null);
-  const [live, setLive] = useState({ editionStart: EDITION_START, advancements: 47, bridgeSeenAt: null as number | null, winnerName: null as string | null, editionId: null as string | null });
+  const [live, setLive] = useState({
+    editionStart: seed?.editionStart ?? EDITION_START, advancements: seed?.advancements ?? 47, bridgeSeenAt: seed?.bridgeSeenAt ?? null as number | null,
+    winnerName: seed?.winnerName ?? null as string | null, editionId: seed?.editionId ?? null as string | null,
+  });
+  /** false mientras solo se tiene la foto con la que se generó la página (puede tener unos minutos). */
+  const [synced, setSynced] = useState(false);
   const seq = useRef(0);
   const ambient = useRef(0);
   /** Eliminados ya conocidos: para avisar solo de las muertes que ocurren con la página abierta. */
@@ -81,6 +88,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       fallen.current = new Set(dead.map((p) => p.name));
       setMode("live");
+      setSynced(true);
       setPlayers(snap.players);
       setEvents(snap.events);
       setLive({
@@ -147,7 +155,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const winner = isLive
       ? players.find((p) => p.name === live.winnerName) ?? null
       : alivePlayers.length === 1 ? alivePlayers[0] : null;
-    const linked = !isLive || now === null || (live.bridgeSeenAt !== null && now - live.bridgeSeenAt < STALE_MS);
+    const linked = !isLive || now === null || !synced || (live.bridgeSeenAt !== null && now - live.bridgeSeenAt < STALE_MS);
     return {
       mode,
       players,
@@ -167,7 +175,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       dismissElimination: () => setElimination(null),
       now,
     };
-  }, [mode, players, events, elimination, simulateElimination, now, live]);
+  }, [mode, players, events, elimination, simulateElimination, now, live, synced]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

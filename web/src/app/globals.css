@@ -51,6 +51,18 @@
   --era-tint: #e23bff;
 }
 
+/* Sustitutas mientras llegan las fuentes: ajustadas de tamaño para que el texto no salte al cambiar. */
+@font-face {
+  font-family: "Pixel Fallback";
+  src: local("Courier New"), local("Liberation Mono"), local("DejaVu Sans Mono");
+  size-adjust: 84%;
+}
+@font-face {
+  font-family: "Display Fallback";
+  src: local("Arial Black"), local("Arial Bold"), local("Liberation Sans Bold"), local("DejaVu Sans Bold");
+  size-adjust: 122%;
+}
+
 @theme inline {
   --color-abismo: var(--abismo);
   --color-surface: var(--surface);
@@ -67,8 +79,8 @@
   --color-sangre: var(--sangre);
   --color-line: var(--border);
   --color-line-hi: var(--border-hi);
-  --font-display: "Unbounded Variable", "Arial Black", system-ui, sans-serif;
-  --font-pixel: "Pixelify Sans Variable", "Courier New", monospace;
+  --font-display: "Unbounded Variable", "Display Fallback", "Arial Black", system-ui, sans-serif;
+  --font-pixel: "Pixelify Sans Variable", "Pixel Fallback", "Courier New", monospace;
   --font-sans: "Inter Variable", -apple-system, "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, Menlo, monospace;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);

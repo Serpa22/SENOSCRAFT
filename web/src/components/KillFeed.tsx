@@ -35,7 +35,7 @@ export function KillFeed() {
                 className={`feed-in flex min-w-0 items-center gap-3 border-l-2 bg-surface px-3 py-2.5 sm:gap-4 sm:px-4 ${
                   e.type === "death" ? "border-sangre bg-sangre/10" : "border-ceniza"
                 }`}
-                style={{ opacity: 1 - i * 0.14 }}
+                style={{ opacity: Math.max(0.86, 1 - i * 0.03) }}
               >
                 <Avatar name={e.player} uuid={uuid(e.player)} dead={e.type === "death"} className="h-7 w-7 flex-none" />
                 <span className={`hud w-[4.6rem] flex-none !text-[0.6875rem] sm:w-[5.5rem] sm:!text-xs ${s.color}`}>{s.label}</span>
