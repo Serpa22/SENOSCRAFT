@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { formatSurvived } from "@/lib/demo";
 import { Avatar } from "./Avatar";
+import { TiltIn } from "./TiltIn";
 import { useStore } from "./store";
 
 /* ───────── Cifras clave ───────── */
@@ -45,9 +46,9 @@ export function Stats() {
     <section id="cifras" className="section-y border-y border-line bg-surface">
       <div className="container-x">
         <p className="hud hud-accent reveal">La edición en cifras</p>
-        <div className="mt-8 grid grid-cols-2 gap-px bg-line lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <TiltIn className="mt-8"><div className="grid grid-cols-2 gap-px bg-line lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           {items.map((it, i) => (
-            <div key={it.label} className="reveal bg-surface p-5 sm:p-8" style={{ ["--d" as string]: `${i * 70}ms` }}>
+            <div key={it.label} className="bg-surface p-5 sm:p-8" style={{ ["--d" as string]: `${i * 70}ms` }}>
               <p className={`h-display ${i === 0 ? "text-accent" : ""} text-[clamp(2.5rem,9vw,5rem)]`}>
                 <CountUp to={it.n} decimals={it.d} />
               </p>
@@ -55,7 +56,7 @@ export function Stats() {
               <p className="mt-2 text-sm text-text-2">{it.note}</p>
             </div>
           ))}
-        </div>
+        </div></TiltIn>
       </div>
     </section>
   );

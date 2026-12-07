@@ -131,9 +131,12 @@ function Scene({ tilt }: { tilt: React.RefObject<{ x: number; y: number }> }) {
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
     const g = group.current!;
-    g.rotation.y += ((tilt.current.x * 0.45 + t * 0.06) - g.rotation.y) * Math.min(1, dt * 2.5);
+    // Al bajar por la página la isla gira, se aleja y se hunde
+    const sc = Math.min(1.2, window.scrollY / Math.max(1, window.innerHeight));
+    g.rotation.y += ((tilt.current.x * 0.45 + t * 0.06 + sc * 1.1) - g.rotation.y) * Math.min(1, dt * 2.5);
     g.rotation.x += (tilt.current.y * 0.12 - g.rotation.x) * Math.min(1, dt * 2.5);
-    g.position.y = -5 + Math.sin(t * 0.7) * 0.25;
+    g.position.y = -5 + Math.sin(t * 0.7) * 0.25 - sc * 7;
+    g.position.z = -sc * 14;
     fire.current!.intensity = 60 + Math.sin(t * 9) * 12 + Math.sin(t * 23) * 8;
     // Relámpagos
     if (t > nextBolt.current) {

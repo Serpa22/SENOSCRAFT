@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { editionDay, fmtDate } from "@/lib/hooks";
 import { supabase } from "@/lib/supabase";
+import { TiltIn } from "../TiltIn";
 import { useStore } from "../store";
 import { SectionTitle } from "./Head";
 
@@ -361,7 +362,7 @@ export function MapSection() {
           </div>
         ) : (
           <div className="mt-10">
-            <Viewer snap={snap} zones={visible} showZones={showZones} tiles={i === snaps.length - 1 ? tiles : []} />
+            <TiltIn from={30}><Viewer snap={snap} zones={visible} showZones={showZones} tiles={i === snaps.length - 1 ? tiles : []} /></TiltIn>
             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
               {snaps.length > 1 && (
                 <div className="flex min-w-0 flex-1 basis-72 items-center gap-3">

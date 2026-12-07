@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DemoBanner } from "@/components/DemoBanner";
+import { Descent } from "@/components/Descent";
 import { Hero } from "@/components/Hero";
 import { Intro } from "@/components/Intro";
 import { KillFeed } from "@/components/KillFeed";
@@ -15,6 +16,7 @@ export default function Home() {
         <Hero />
         <DemoBanner />
         <Survivors />
+        <Descent />
         <KillFeed />
         <Los12 />
         <div className="container-x -mt-10 pb-20 text-center sm:-mt-16">

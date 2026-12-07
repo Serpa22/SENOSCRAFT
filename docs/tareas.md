@@ -78,5 +78,12 @@
 - [x] Pruebas en navegador (390 px y 1440 px) de archivo, galería, visor de fotos y las seis pestañas del panel: sin errores ni desbordes
 - [ ] Rendimiento de la portada en móviles flojos: el 3D ya se salta en equipos modestos; medirlo en un móvil real
 - [ ] Pruebas automáticas guardadas en el repositorio (ahora son guiones sueltos de la sesión)
+## Animaciones 3D de scroll (petición del dueño, 7 dic)
+- [x] Portada: «El descenso», sección fija en la que el scroll baja la cámara por un trozo de mundo en 3D (superficie → cuevas → lava → abismo) con cuatro mensajes
+- [x] Portada: el logo y el texto se cierran en 3D al bajar; la isla del fondo gira y se hunde con el scroll
+- [x] Cifras y mapa entran tumbados y se enderezan con el scroll; el revelado general gana profundidad
+- [x] Sin 3D (movimiento reducido, equipo modesto o sin WebGL) queda una lista normal con el mismo texto
+- [ ] Medir fluidez en un móvil real; referencia «prokeys» sin identificar (falta el enlace)
+
 ## Fase 7 · Servidor real (RCON, importación, despliegue) — puntos de control 2, 3, 4 y 5
 ## Final · Informe y propuesta opcional de Fabric

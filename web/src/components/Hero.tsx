@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { useStore } from "./store";
 
@@ -49,14 +50,18 @@ export function Hero() {
     if (!reduce && !weak) idle = window.setTimeout(() => setWith3D(true), 600);
 
     if (reduce) return () => clearTimeout(idle);
-    gsap.registerPlugin(SplitText);
+    gsap.registerPlugin(SplitText, ScrollTrigger);
+    // Al bajar, el logo se inclina y se hunde, y el texto se va hacia el fondo: la portada «se cierra» en 3D.
+    const out = gsap.timeline({ scrollTrigger: { trigger: "#top", start: "top top", end: "bottom top", scrub: 0.5 } })
+      .to("[data-hero-logo]", { rotateX: 38, rotateZ: -6, y: 120, scale: 0.72, transformPerspective: 900, ease: "none" }, 0)
+      .to("[data-hero-copy]", { rotateX: -22, y: -60, z: -260, opacity: 0.15, transformPerspective: 900, transformOrigin: "50% 0%", ease: "none" }, 0);
     const introPending = !document.documentElement.classList.contains("intro-seen");
     const split = SplitText.create(title.current!, { type: "words,chars", charsClass: "inline-block", wordsClass: "inline-block whitespace-nowrap" });
     const tl = gsap.timeline({ delay: introPending ? 3.5 : 0.15 });
     tl.from(split.chars, {
       yPercent: 110, rotateX: -80, opacity: 0, duration: 0.9, ease: "expo.out", stagger: 0.035,
     }).from("[data-hero-fade]", { y: 18, opacity: 0, duration: 0.8, ease: "expo.out", stagger: 0.08 }, "-=0.55");
-    return () => { clearTimeout(idle); tl.kill(); split.revert(); };
+    return () => { clearTimeout(idle); tl.kill(); out.scrollTrigger?.kill(); out.kill(); split.revert(); };
   }, []);
 
   return (
@@ -71,7 +76,7 @@ export function Hero() {
       </div>
 
       <div className="container-x grid flex-1 items-center gap-6 pb-20 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
-        <div className="order-2 lg:order-1">
+        <div data-hero-copy className="order-2 lg:order-1">
           <p data-hero-fade className="hud hud-accent mb-4">Edición III · Muerte permanente{now ? ` · Día ${editionDay(now, editionStart)}` : ""}</p>
           <h1
             ref={title}
@@ -96,7 +101,7 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="order-1 flex justify-center lg:order-2">
+        <div data-hero-logo className="order-1 flex justify-center lg:order-2">
           <Image
             src="/brand/senosdeath-iii.webp"
             alt="Logo de SENOSDEATH III: una calavera de piedra envuelta en fuego violeta"

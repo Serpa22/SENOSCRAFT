@@ -272,8 +272,9 @@ html.intro-seen #intro {
   }
   .reveal {
     opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+    transform: perspective(900px) translateY(34px) rotateX(-16deg) scale(0.97);
+    transform-origin: 50% 100%;
+    transition: opacity 0.8s var(--ease), transform 1s var(--ease);
     transition-delay: var(--d, 0ms);
   }
   .reveal.is-in {
